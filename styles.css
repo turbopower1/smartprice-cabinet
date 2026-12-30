@@ -231,46 +231,6 @@ html, body {
   font-size: 13px;
 }
 
-/* Floating glass retail icon badges — exact symmetrical orbital arc (3 left + 3 right) around card */
-.amb-float {
-  position: absolute;
-  width: 50px;
-  height: 50px;
-  margin-left: -25px;
-  margin-top: -25px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #34d399;
-  background: rgba(14, 34, 29, 0.58);
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 0 22px rgba(16, 185, 129, 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  opacity: 0.78;
-  animation: ambFloat 7s ease-in-out infinite;
-}
-[data-theme="light"] .amb-float {
-  color: #059669;
-  background: rgba(255, 255, 255, 0.76);
-  border-color: rgba(5, 150, 105, 0.22);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08), 0 0 18px rgba(16, 185, 129, 0.10);
-}
-/* Левая дуга (3 иконки) */
-.amb-float.f1 { left: calc(50% - 296px); top: calc(50% - 172px); animation-delay: 0s; }
-.amb-float.f2 { left: calc(50% - 332px); top: 50%; animation-delay: -1.8s; }
-.amb-float.f3 { left: calc(50% - 296px); top: calc(50% + 172px); animation-delay: -3.5s; }
-/* Правая дуга (точное зеркало 3 иконки) */
-.amb-float.f4 { left: calc(50% + 296px); top: calc(50% - 172px); animation-delay: -0.9s; }
-.amb-float.f5 { left: calc(50% + 332px); top: 50%; animation-delay: -2.7s; }
-.amb-float.f6 { left: calc(50% + 296px); top: calc(50% + 172px); animation-delay: -4.4s; }
-
-@keyframes ambFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
-}
-
 @media (max-width: 760px) {
   .amb-grid {
     inset: 12px;
@@ -279,19 +239,6 @@ html, body {
     gap: 12px;
   }
   .amb-tile:nth-child(n+7) { display: none; }
-  .amb-float {
-    width: 42px;
-    height: 42px;
-    margin-left: 0;
-    margin-top: 0;
-    border-radius: 13px;
-    opacity: 0.56;
-  }
-  .amb-float.f1 { top: 28px; left: 22px; right: auto; bottom: auto; }
-  .amb-float.f4 { top: 28px; right: 22px; left: auto; bottom: auto; }
-  .amb-float.f3 { bottom: 28px; left: 22px; top: auto; right: auto; }
-  .amb-float.f6 { bottom: 28px; right: 22px; top: auto; left: auto; }
-  .amb-float.f2, .amb-float.f5 { display: none; }
 }
 
 /* Center screens (Splash / Auth / Pair) */

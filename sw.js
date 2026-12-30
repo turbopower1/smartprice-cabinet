@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sp-director-pwa-v6';
+const CACHE_NAME = 'sp-director-pwa-v7';
 const STATIC_ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (event) => {
