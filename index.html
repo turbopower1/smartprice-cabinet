@@ -44,10 +44,10 @@
 
         <!-- Шаг 1: Email -->
         <form id="formSendOtp" class="auth-form">
-          <label class="field-lbl" for="authEmailInput">Ваша почта (Email)</label>
+          <label class="field-lbl" for="authEmailInput">Email</label>
           <input type="email" id="authEmailInput" class="text-input" placeholder="director@gmail.com" autocomplete="email" required>
-          <div class="field-hint">Отправим одноразовый 6-значный код на почту — пароль запоминать не нужно.</div>
-          <button type="submit" id="btnSendOtp" class="btn-primary">Получить код на почту</button>
+          <div class="field-hint">Пришлём 6-значный код для входа.</div>
+          <button type="submit" id="btnSendOtp" class="btn-primary">Получить код</button>
         </form>
 
         <!-- Шаг 2: 6-значный код из письма -->
@@ -56,9 +56,9 @@
             Код отправлен на <strong id="otpTargetEmail"></strong>
             <button type="button" class="link-btn" id="btnChangeEmail">Изменить</button>
           </div>
-          <label class="field-lbl" for="authOtpInput">Код из письма (6 цифр)</label>
+          <label class="field-lbl" for="authOtpInput">Код из письма</label>
           <input type="text" id="authOtpInput" class="text-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
-          <button type="submit" id="btnVerifyOtp" class="btn-primary">Войти в кабинет</button>
+          <button type="submit" id="btnVerifyOtp" class="btn-primary">Войти</button>
           <button type="button" id="btnResendOtp" class="btn-ghost" disabled>Отправить повторно (60 с)</button>
         </form>
 
@@ -81,13 +81,13 @@
         <div id="pairNotice" class="toast-inline hidden"></div>
 
         <div class="pair-steps">
-          <div><strong>1.</strong> Откройте <strong>SmartPrice HUB</strong> на компьютере магазина (тариф Ultra).</div>
-          <div><strong>2.</strong> Нажмите <strong>«Статистика → Телефон»</strong>, укажите вашу почту и получите код <code>SP-XXXXXX</code>.</div>
-          <div><strong>3.</strong> Введите 6 цифр ниже — магазин навсегда закрепится за вашим аккаунтом.</div>
+          <div><strong>1.</strong> В SmartPrice HUB откройте <strong>«Статистика → Телефон»</strong>.</div>
+          <div><strong>2.</strong> Укажите свой Email и получите код <code>SP-XXXXXX</code>.</div>
+          <div><strong>3.</strong> Введите код ниже — магазин закрепится за вашим аккаунтом.</div>
         </div>
 
         <form id="formRedeemCode" class="auth-form">
-          <label class="field-lbl" for="pairCodeInput">Одноразовый код из Хаба</label>
+          <label class="field-lbl" for="pairCodeInput">Код из Хаба</label>
           <input type="text" id="pairCodeInput" class="text-input otp-input" placeholder="SP-482910" maxlength="9" autocomplete="off" required>
           <button type="submit" id="btnRedeemCode" class="btn-primary">Подключить магазин</button>
         </form>
@@ -178,7 +178,7 @@
         </div>
         <div id="storesListWrap" class="sheet-list"></div>
         <div class="sheet-actions">
-          <button type="button" class="btn-primary" id="btnAddStoreOpen">+ Подключить магазин по коду</button>
+          <button type="button" class="btn-primary" id="btnAddStoreOpen">+ Подключить магазин</button>
           <div class="account-foot">
             <span id="accountEmailLabel">—</span>
             <button type="button" class="link-btn danger" id="btnMainLogout">Выйти</button>
@@ -197,10 +197,10 @@
         <div id="accessNotice" class="toast-inline hidden"></div>
         <div class="access-note">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--accent);margin-top:1px;" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Замок владельца активен: добавлять и отключать партнёров или управляющих можете только вы.</span>
+          <span>Управлять доступами может только владелец магазина.</span>
         </div>
         <form id="formInviteMember" class="invite-box">
-          <input type="email" id="inviteEmailInput" class="text-input" placeholder="Email партнёра или управляющего" required>
+          <input type="email" id="inviteEmailInput" class="text-input" placeholder="Email сотрудника" required>
           <div class="invite-row">
             <select id="inviteRoleSelect" class="text-input">
               <option value="manager">Управляющий</option>
@@ -220,6 +220,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.0.1"></script>
+  <script type="module" src="./app.js?v=1.0.2"></script>
 </body>
 </html>

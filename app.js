@@ -953,7 +953,7 @@ function bindEvents() {
       setNotice('authNotice', e.message || 'Не удалось отправить код', true);
     } finally {
       $('btnSendOtp').disabled = false;
-      $('btnSendOtp').textContent = 'Получить код на почту';
+      $('btnSendOtp').textContent = 'Получить код';
     }
   };
 
@@ -1001,7 +1001,7 @@ function bindEvents() {
       setNotice('authNotice', e.message || 'Неверный или просроченный код', true);
     } finally {
       $('btnVerifyOtp').disabled = false;
-      $('btnVerifyOtp').textContent = 'Войти в кабинет';
+      $('btnVerifyOtp').textContent = 'Войти';
     }
   };
 
