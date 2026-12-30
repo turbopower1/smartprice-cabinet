@@ -57,7 +57,7 @@
             <button type="button" class="link-btn" id="btnChangeEmail">Изменить</button>
           </div>
           <label class="field-lbl" for="authOtpInput">Код из письма</label>
-          <input type="text" id="authOtpInput" class="text-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
+          <input type="text" id="authOtpInput" class="text-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="000000" autocomplete="one-time-code" required>
           <button type="submit" id="btnVerifyOtp" class="btn-primary">Войти</button>
           <button type="button" id="btnResendOtp" class="btn-ghost" disabled>Отправить повторно (60 с)</button>
         </form>
@@ -220,6 +220,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.0.2"></script>
+  <script type="module" src="./app.js?v=1.0.3"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sp-director-pwa-v3';
+const CACHE_NAME = 'sp-director-pwa-v4';
 const STATIC_ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, event.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined)
       .then((resp) => {
         if (resp && resp.status === 200) {
           const clone = resp.clone();

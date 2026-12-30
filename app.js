@@ -99,6 +99,67 @@ function fmtYmd(ymd) {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : String(ymd || '—');
 }
 
+function localizeError(err, fallback = 'Произошла ошибка. Попробуйте ещё раз.') {
+  const raw = String(err?.message || err?.error_description || err || '').trim();
+  const code = String(err?.code || '').trim().toLowerCase();
+  if (!raw) return fallback;
+  // Если сообщение уже на русском (есть кириллица) — возвращаем как есть
+  if (/[А-Яа-яЁё]/.test(raw)) return raw;
+
+  const low = raw.toLowerCase();
+  if (
+    code === 'signup_disabled' ||
+    code === 'otp_disabled' ||
+    code === 'user_not_found' ||
+    low.includes('signups not allowed') ||
+    low.includes('signup is disabled') ||
+    low.includes('user not found') ||
+    low.includes('not allowed for otp')
+  ) {
+    return 'Эта почта ещё не подключена. Сначала укажите её в SmartPrice HUB («Статистика → Телефон») и получите код, либо попросите владельца выдать доступ.';
+  }
+  const waitMatch = raw.match(/after\s+(\d+)\s+seconds?/i);
+  if (waitMatch || code === 'over_email_send_rate_limit' || low.includes('security purposes')) {
+    return waitMatch
+      ? `Повторный запрос возможен через ${waitMatch[1]} сек.`
+      : 'Слишком частая отправка писем. Подождите минуту и попробуйте снова.';
+  }
+  if (low.includes('email rate limit') || low.includes('rate limit') || low.includes('too many requests')) {
+    return 'Превышен лимит отправки писем. Подождите несколько минут и попробуйте снова.';
+  }
+  if (
+    code === 'otp_expired' ||
+    low.includes('token has expired') ||
+    low.includes('otp expired') ||
+    low.includes('invalid token') ||
+    low.includes('invalid login credentials')
+  ) {
+    return 'Неверный или просроченный код из письма. Запросите новый.';
+  }
+  if (low.includes('unable to validate email') || low.includes('invalid email') || low.includes('invalid format')) {
+    return 'Укажите корректный Email.';
+  }
+  if (low.includes('email logins are disabled') || low.includes('provider is not enabled')) {
+    return 'Вход по Email временно отключён на сервере.';
+  }
+  if (low.includes('jwt') || low.includes('session') || low.includes('unauthorized') || low.includes('not authenticated')) {
+    return 'Сессия истекла. Войдите заново по коду из письма.';
+  }
+  if (
+    low.includes('failed to fetch') ||
+    low.includes('networkerror') ||
+    low.includes('load failed') ||
+    low.includes('network request failed') ||
+    low.includes('aborted')
+  ) {
+    return 'Нет связи с сервером. Проверьте интернет и попробуйте снова.';
+  }
+  if (low.includes('error sending') || low.includes('smtp') || low.includes('mailer')) {
+    return 'Не удалось отправить письмо с кодом. Попробуйте через минуту или проверьте почтовый сервер.';
+  }
+  return fallback;
+}
+
 function showToast(msg) {
   const el = $('toastFloat');
   el.textContent = msg;
@@ -237,11 +298,11 @@ async function bootstrapCabinet(silent = false) {
     showView('viewMain');
     renderMain();
   } catch (e) {
-    if (/сессия|авторизац/i.test(e.message || '')) {
+    if (/сессия|авторизац/i.test(localizeError(e))) {
       showView('viewAuth');
-      setNotice('authNotice', e.message, true);
+      setNotice('authNotice', localizeError(e, 'Сессия истекла. Войдите заново.'), true);
     } else {
-      showToast(e.message || 'Ошибка загрузки данных');
+      showToast(localizeError(e, 'Ошибка загрузки данных'));
     }
   } finally {
     if (refreshBtn) refreshBtn.classList.remove('is-spinning');
@@ -879,7 +940,7 @@ async function refreshMembersList() {
           await refreshMembersList();
           showToast('Права обновлены');
         } catch (e) {
-          setNotice('accessNotice', e.message, true);
+          setNotice('accessNotice', localizeError(e, 'Не удалось обновить права.'), true);
         }
       };
     });
@@ -895,12 +956,12 @@ async function refreshMembersList() {
           await refreshMembersList();
           showToast('Доступ отключён');
         } catch (e) {
-          setNotice('accessNotice', e.message, true);
+          setNotice('accessNotice', localizeError(e, 'Не удалось отключить доступ.'), true);
         }
       };
     });
   } catch (e) {
-    setNotice('accessNotice', e.message, true);
+    setNotice('accessNotice', localizeError(e, 'Не удалось загрузить список доступов.'), true);
   }
 }
 
@@ -938,7 +999,7 @@ function bindEvents() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser: false },
       });
       if (error) throw error;
       state.pendingEmail = email;
@@ -948,9 +1009,9 @@ function bindEvents() {
       $('authOtpInput').value = '';
       $('authOtpInput').focus();
       startResendCooldown();
-      setNotice('authNotice', 'Письмо с 6-значным кодом отправлено (проверьте «Входящие» и «Спам»).', false);
+      setNotice('authNotice', 'Письмо с кодом отправлено (проверьте «Входящие» и «Спам»).', false);
     } catch (e) {
-      setNotice('authNotice', e.message || 'Не удалось отправить код', true);
+      setNotice('authNotice', localizeError(e, 'Не удалось отправить код'), true);
     } finally {
       $('btnSendOtp').disabled = false;
       $('btnSendOtp').textContent = 'Получить код';
@@ -968,22 +1029,22 @@ function bindEvents() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: state.pendingEmail,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser: false },
       });
       if (error) throw error;
       startResendCooldown();
       setNotice('authNotice', 'Новый код отправлен на почту.', false);
     } catch (e) {
-      setNotice('authNotice', e.message, true);
+      setNotice('authNotice', localizeError(e, 'Не удалось повторно отправить код'), true);
     }
   };
 
   $('formVerifyOtp').onsubmit = async (ev) => {
     ev.preventDefault();
     setNotice('authNotice', '', false);
-    const token = $('authOtpInput').value.replace(/\D/g, '').slice(0, 6);
-    if (token.length !== 6) {
-      setNotice('authNotice', 'Введите ровно 6 цифр кода из письма.', true);
+    const token = $('authOtpInput').value.replace(/\D/g, '').slice(0, 8);
+    if (token.length < 6) {
+      setNotice('authNotice', 'Введите код из письма (минимум 6 цифр).', true);
       return;
     }
     $('btnVerifyOtp').disabled = true;
@@ -998,7 +1059,7 @@ function bindEvents() {
       state.session = data.session;
       await bootstrapCabinet();
     } catch (e) {
-      setNotice('authNotice', e.message || 'Неверный или просроченный код', true);
+      setNotice('authNotice', localizeError(e, 'Неверный или просроченный код'), true);
     } finally {
       $('btnVerifyOtp').disabled = false;
       $('btnVerifyOtp').textContent = 'Войти';
@@ -1020,7 +1081,7 @@ function bindEvents() {
       showToast(`Магазин «${res.company_name || 'Smart Price'}» подключён!`);
       await bootstrapCabinet();
     } catch (e) {
-      setNotice('pairNotice', e.message, true);
+      setNotice('pairNotice', localizeError(e, 'Не удалось подключить магазин'), true);
     } finally {
       $('btnRedeemCode').disabled = false;
       $('btnRedeemCode').textContent = 'Подключить магазин';
@@ -1125,7 +1186,7 @@ function bindEvents() {
       setNotice('accessNotice', `Доступ для ${email} выдан. Сотрудник просто входит по своей почте.`, false);
       await refreshMembersList();
     } catch (e) {
-      setNotice('accessNotice', e.message, true);
+      setNotice('accessNotice', localizeError(e, 'Не удалось выдать доступ.'), true);
     } finally {
       $('btnInviteSubmit').disabled = false;
     }
