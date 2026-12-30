@@ -1,0 +1,26 @@
+{
+  "name": "Smart Price — Кабинет руководителя",
+  "short_name": "Smart Price",
+  "description": "Мобильный кабинет руководителя: прибыль, смены, кассиры, ошибки 1С и остатки магазина.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1110",
+  "theme_color": "#10b981",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

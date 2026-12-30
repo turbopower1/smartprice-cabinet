@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1110" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Smart Price">
+  <title>Smart Price — Кабинет руководителя</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=1.0.1">
+</head>
+<body>
+  <div id="appRoot" class="app-shell">
+    <!-- Загрузка -->
+    <section id="viewSplash" class="center-screen">
+      <div class="brand-logo-wrap">
+        <img src="./icon.png" alt="Smart Price" class="brand-logo-img">
+      </div>
+      <div class="splash-title">Smart Price</div>
+      <div class="splash-sub">Кабинет руководителя</div>
+      <div class="spinner"></div>
+    </section>
+
+    <!-- Авторизация: Email + 6-значный код (Supabase Auth OTP) -->
+    <section id="viewAuth" class="center-screen hidden">
+      <div class="auth-card">
+        <div class="auth-head">
+          <img src="./icon.png" alt="Smart Price" class="auth-logo">
+          <div>
+            <div class="auth-brand">Smart Price <span class="badge-ultra">ULTRA</span></div>
+            <div class="auth-sub">Мобильный кабинет руководителя</div>
+          </div>
+          <button type="button" class="icon-pill" id="btnAuthTheme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        </div>
+
+        <div id="authNotice" class="toast-inline hidden"></div>
+
+        <!-- Шаг 1: Email -->
+        <form id="formSendOtp" class="auth-form">
+          <label class="field-lbl" for="authEmailInput">Ваша почта (Email)</label>
+          <input type="email" id="authEmailInput" class="text-input" placeholder="director@gmail.com" autocomplete="email" required>
+          <div class="field-hint">Отправим одноразовый 6-значный код на почту — пароль запоминать не нужно.</div>
+          <button type="submit" id="btnSendOtp" class="btn-primary">Получить код на почту</button>
+        </form>
+
+        <!-- Шаг 2: 6-значный код из письма -->
+        <form id="formVerifyOtp" class="auth-form hidden">
+          <div class="otp-sent-box">
+            Код отправлен на <strong id="otpTargetEmail"></strong>
+            <button type="button" class="link-btn" id="btnChangeEmail">Изменить</button>
+          </div>
+          <label class="field-lbl" for="authOtpInput">Код из письма (6 цифр)</label>
+          <input type="text" id="authOtpInput" class="text-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
+          <button type="submit" id="btnVerifyOtp" class="btn-primary">Войти в кабинет</button>
+          <button type="button" id="btnResendOtp" class="btn-ghost" disabled>Отправить повторно (60 с)</button>
+        </form>
+
+        <div id="pwaAuthHint" class="pwa-tip hidden"></div>
+      </div>
+    </section>
+
+    <!-- Привязка первого магазина (или добавление ещё одного) -->
+    <section id="viewPair" class="center-screen hidden">
+      <div class="auth-card">
+        <div class="auth-head">
+          <img src="./icon.png" alt="Smart Price" class="auth-logo">
+          <div>
+            <div class="auth-brand">Подключить магазин</div>
+            <div class="auth-sub" id="pairUserEmail">—</div>
+          </div>
+          <button type="button" class="icon-pill hidden" id="btnPairBack" title="Закрыть" aria-label="Закрыть">✕</button>
+        </div>
+
+        <div id="pairNotice" class="toast-inline hidden"></div>
+
+        <div class="pair-steps">
+          <div><strong>1.</strong> Откройте <strong>SmartPrice HUB</strong> на компьютере магазина (тариф Ultra).</div>
+          <div><strong>2.</strong> Нажмите <strong>«Статистика → Телефон»</strong>, укажите вашу почту и получите код <code>SP-XXXXXX</code>.</div>
+          <div><strong>3.</strong> Введите 6 цифр ниже — магазин навсегда закрепится за вашим аккаунтом.</div>
+        </div>
+
+        <form id="formRedeemCode" class="auth-form">
+          <label class="field-lbl" for="pairCodeInput">Одноразовый код из Хаба</label>
+          <input type="text" id="pairCodeInput" class="text-input otp-input" placeholder="SP-482910" maxlength="9" autocomplete="off" required>
+          <button type="submit" id="btnRedeemCode" class="btn-primary">Подключить магазин</button>
+        </form>
+
+        <div class="pair-footer">
+          <button type="button" class="link-btn danger" id="btnPairLogout">Выйти из аккаунта</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Основной мобильный кабинет -->
+    <section id="viewMain" class="main-shell hidden">
+      <!-- Верхняя закреплённая шапка -->
+      <header class="topbar">
+        <div class="topbar-row">
+          <button type="button" class="store-picker" id="btnStorePicker" aria-label="Выбрать магазин">
+            <span class="store-dot" id="storeStatusDot"></span>
+            <span class="store-picker-text">
+              <span class="store-name" id="topStoreName">Магазин</span>
+              <span class="store-meta" id="topStoreSync">Обновляется...</span>
+            </span>
+            <span class="chevron">▾</span>
+          </button>
+          <div class="topbar-actions">
+            <button type="button" class="icon-pill hidden" id="btnManageAccess" title="Управление доступами" aria-label="Управление доступами"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
+            <button type="button" class="icon-pill" id="btnRefreshData" title="Обновить данные" aria-label="Обновить данные"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+            <button type="button" class="icon-pill" id="btnMainTheme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+          </div>
+        </div>
+
+        <div class="period-strip" id="periodStrip">
+          <button type="button" class="period-pill" data-period="7d">7 дн</button>
+          <button type="button" class="period-pill" data-period="14d">14 дн</button>
+          <button type="button" class="period-pill active" data-period="30d">30 дн</button>
+          <button type="button" class="period-pill" data-period="90d">3 мес</button>
+        </div>
+      </header>
+
+      <!-- Баннер установки PWA (если открыто в браузере, а не с рабочего стола) -->
+      <div id="pwaInstallBanner" class="install-banner hidden">
+        <div class="install-banner-text" id="pwaInstallText"></div>
+        <div class="install-banner-actions">
+          <button type="button" id="btnPwaInstallNow" class="btn-mini hidden">Установить</button>
+          <button type="button" id="btnPwaInstallClose" class="icon-mini" aria-label="Скрыть">✕</button>
+        </div>
+      </div>
+
+      <!-- Баннер истечения Ultra -->
+      <div id="ultraExpiredBanner" class="warn-banner hidden">
+        Подписка Ultra неактивна — отображается последний сохранённый снимок.
+      </div>
+
+      <!-- Контент активной вкладки -->
+      <main id="tabContent" class="tab-scroll"></main>
+
+      <!-- Нижняя панель навигации под большой палец -->
+      <nav class="bottom-nav" aria-label="Разделы кабинета">
+        <button type="button" class="nav-btn active" data-tab="finance">
+          <svg viewBox="0 0 24 24" class="nav-ico"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Финансы</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="shifts">
+          <svg viewBox="0 0 24 24" class="nav-ico"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Смены</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="errors">
+          <svg viewBox="0 0 24 24" class="nav-ico"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <span>Ошибки</span>
+          <span class="nav-badge hidden" id="navErrorsBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="stock">
+          <svg viewBox="0 0 24 24" class="nav-ico"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          <span>Склад</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="insights">
+          <svg viewBox="0 0 24 24" class="nav-ico"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+          <span>Сводка</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Модалка: выбор магазина + аккаунт -->
+    <div id="modalStores" class="sheet-overlay hidden">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <span>Мои магазины</span>
+          <button type="button" class="icon-mini" id="btnCloseStores" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="storesListWrap" class="sheet-list"></div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-primary" id="btnAddStoreOpen">+ Подключить магазин по коду</button>
+          <div class="account-foot">
+            <span id="accountEmailLabel">—</span>
+            <button type="button" class="link-btn danger" id="btnMainLogout">Выйти</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модалка: управление доступом (СТРОГО владелец) -->
+    <div id="modalAccess" class="sheet-overlay hidden">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <span>Доступ к магазину</span>
+          <button type="button" class="icon-mini" id="btnCloseAccess" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="accessNotice" class="toast-inline hidden"></div>
+        <div class="access-note">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--accent);margin-top:1px;" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Замок владельца активен: добавлять и отключать партнёров или управляющих можете только вы.</span>
+        </div>
+        <form id="formInviteMember" class="invite-box">
+          <input type="email" id="inviteEmailInput" class="text-input" placeholder="Email партнёра или управляющего" required>
+          <div class="invite-row">
+            <select id="inviteRoleSelect" class="text-input">
+              <option value="manager">Управляющий</option>
+              <option value="partner">Партнёр</option>
+            </select>
+            <label class="chk-inline">
+              <input type="checkbox" id="inviteCanProfit" checked>
+              <span>Видит прибыль</span>
+            </label>
+          </div>
+          <button type="submit" id="btnInviteSubmit" class="btn-primary">Выдать доступ</button>
+        </form>
+        <div id="membersListWrap" class="sheet-list"></div>
+      </div>
+    </div>
+
+    <div id="toastFloat" class="toast-float hidden"></div>
+  </div>
+
+  <script type="module" src="./app.js?v=1.0.1"></script>
+</body>
+</html>

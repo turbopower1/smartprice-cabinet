@@ -1,0 +1,1169 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+
+// Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
+const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_a2JDGNSpDHIpVQ0iBKZcSw_r21oid80';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+  },
+});
+
+const CASHIER_COLORS = [
+  ['rgba(16,185,129,0.16)', '#10b981'],
+  ['rgba(56,189,248,0.16)', '#38bdf8'],
+  ['rgba(168,85,247,0.16)', '#a855f7'],
+  ['rgba(245,158,11,0.16)', '#f59e0b'],
+  ['rgba(244,63,94,0.16)', '#f43f5e'],
+  ['rgba(20,184,166,0.16)', '#14b8a6'],
+  ['rgba(99,102,241,0.16)', '#6366f1'],
+  ['rgba(236,72,153,0.16)', '#ec4899'],
+];
+
+const ERROR_TYPE_LABELS = {
+  all: 'Все',
+  selling_at_loss: 'В минус',
+  zero_cost: 'Без закупа',
+  price_anomaly: 'Аномалии',
+  negative_stock: 'Минусы',
+  duplicate_barcode: 'Дубли ШК',
+  no_barcode: 'Без ШК',
+  zero_price: 'Цена 0 ₸',
+};
+
+const state = {
+  session: null,
+  user: null,
+  stores: [],
+  activeStoreIdx: 0,
+  activePeriod: '30d',
+  activeTab: 'finance',
+  activeErrFilter: 'all',
+  expandedCats: new Set(),
+  insightAnswer: '',
+  pendingEmail: '',
+  pendingDeepCode: '',
+  resendTimer: null,
+  deferredInstallPrompt: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+  const n = Math.round(Number(v));
+  const sign = n < 0 ? '−' : '';
+  return sign + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+}
+
+function fmtShortMoney(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(2).replace('.', ',')} млн ₸`;
+  if (abs >= 100_000) return `${sign}${Math.round(abs / 1_000)} тыс ₸`;
+  return fmtMoney(n);
+}
+
+function fmtPct(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+  return `${Number(v).toFixed(1).replace('.', ',')}%`;
+}
+
+function fmtInt(v) {
+  const n = Math.round(Number(v) || 0);
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function fmtDateShort(iso) {
+  if (!iso) return 'нет снимков';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtYmd(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(ymd || '—');
+}
+
+function showToast(msg) {
+  const el = $('toastFloat');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function setNotice(elId, msg, isErr) {
+  const el = $(elId);
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.className = 'toast-inline ' + (isErr ? 'err' : 'ok');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function showView(name) {
+  for (const v of ['viewSplash', 'viewAuth', 'viewPair', 'viewMain']) {
+    $(v).classList.toggle('hidden', v !== name);
+  }
+}
+
+const SVG_SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const SVG_MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+const SVG_LOCK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--text-muted);" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+// === ТЕМА ===
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('sp_dir_theme', t);
+  const ico = t === 'light' ? SVG_MOON : SVG_SUN;
+  $('btnAuthTheme').innerHTML = ico;
+  $('btnMainTheme').innerHTML = ico;
+  $('metaThemeColor').setAttribute('content', t === 'light' ? '#f3f7f5' : '#0b1110');
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+
+// === PWA ПОДСКАЗКА ===
+function setupPwaHints() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone || localStorage.getItem('sp_pwa_dismissed') === '1') return;
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    $('pwaInstallText').innerHTML = '<strong>Установить иконку Smart Price</strong> на рабочий стол телефона (в 1 тап).';
+    $('btnPwaInstallNow').classList.remove('hidden');
+    $('pwaInstallBanner').classList.remove('hidden');
+  });
+
+  if (isIOS) {
+    const html = '<strong>На экран iPhone:</strong> нажмите «Поделиться» (↑) внизу Safari → «На экран „Домой“».';
+    $('pwaInstallText').innerHTML = html;
+    $('pwaInstallBanner').classList.remove('hidden');
+    $('pwaAuthHint').innerHTML = html;
+    $('pwaAuthHint').classList.remove('hidden');
+  }
+}
+
+// === EDGE FUNCTION HELPER ===
+async function callEdge(fnName, body, requireAuth = true) {
+  const headers = {
+    apikey: SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json',
+  };
+  if (requireAuth) {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error('Требуется вход в аккаунт.');
+    headers.Authorization = `Bearer ${token}`;
+  } else {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+  const resp = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+  const json = await resp.json().catch(() => ({}));
+  if (!resp.ok || json.ok === false) {
+    throw new Error(json.error || `Ошибка сервера (${resp.status})`);
+  }
+  return json;
+}
+
+// === ЗАГРУЗКА МАГАЗИНОВ И СНИМКОВ ===
+async function bootstrapCabinet(silent = false) {
+  const refreshBtn = $('btnRefreshData');
+  if (!silent && refreshBtn) {
+    refreshBtn.classList.add('is-spinning');
+  }
+  try {
+    const data = await callEdge('director-access', { action: 'bootstrap' }, true);
+    state.user = data.user || { email: state.session?.user?.email || '' };
+    state.stores = Array.isArray(data.stores) ? data.stores : [];
+    $('accountEmailLabel').textContent = state.user.email || '';
+    $('pairUserEmail').textContent = state.user.email || '';
+
+    const savedId = localStorage.getItem('sp_dir_store_id');
+    const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
+    state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
+
+    if (state.stores.length === 0) {
+      $('btnPairBack').classList.add('hidden');
+      if (state.pendingDeepCode) {
+        $('pairCodeInput').value = state.pendingDeepCode;
+      }
+      showView('viewPair');
+      return;
+    }
+
+    // Если открыли по QR-ссылке с кодом нового магазина — открываем привязку
+    if (state.pendingDeepCode) {
+      $('pairCodeInput').value = state.pendingDeepCode;
+      $('btnPairBack').classList.remove('hidden');
+      showView('viewPair');
+      return;
+    }
+
+    showView('viewMain');
+    renderMain();
+  } catch (e) {
+    if (/сессия|авторизац/i.test(e.message || '')) {
+      showView('viewAuth');
+      setNotice('authNotice', e.message, true);
+    } else {
+      showToast(e.message || 'Ошибка загрузки данных');
+    }
+  } finally {
+    if (refreshBtn) refreshBtn.classList.remove('is-spinning');
+  }
+}
+
+function activeStore() {
+  return state.stores[state.activeStoreIdx] || null;
+}
+
+function activeSnapshot() {
+  const st = activeStore();
+  if (!st || !st.snapshots) return null;
+  if (st.snapshots[state.activePeriod]) return st.snapshots[state.activePeriod];
+  const fallbackKey = Object.keys(st.snapshots)[0];
+  if (fallbackKey) {
+    state.activePeriod = fallbackKey;
+    return st.snapshots[fallbackKey];
+  }
+  return null;
+}
+
+function userIconSvg(idx) {
+  const [bg, fg] = CASHIER_COLORS[idx % CASHIER_COLORS.length];
+  return `<span class="user-ico-badge" style="background:${bg};color:${fg};">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>
+    </svg>
+  </span>`;
+}
+
+// === РЕНДЕР ОСНОВНОГО КАБИНЕТА ===
+function renderMain() {
+  const st = activeStore();
+  if (!st) return;
+
+  localStorage.setItem('sp_dir_store_id', st.store_id);
+  $('topStoreName').textContent = st.store_name || 'Магазин';
+  $('topStoreSync').textContent = st.last_sync_at ? `Снимок: ${fmtDateShort(st.last_sync_at)}` : 'Ожидает первый снимок Хаба';
+  $('storeStatusDot').className = 'store-dot' + (st.ultra_active ? '' : ' warn');
+  $('ultraExpiredBanner').classList.toggle('hidden', st.ultra_active);
+  $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
+
+  const snaps = st.snapshots || {};
+  document.querySelectorAll('#periodStrip .period-pill').forEach((btn) => {
+    const p = btn.dataset.period;
+    btn.classList.toggle('active', p === state.activePeriod);
+    btn.classList.toggle('dim', !snaps[p]);
+  });
+
+  const snapWrap = activeSnapshot();
+  const payload = snapWrap?.payload || null;
+
+  const errCrit = Number(payload?.errors?.critical_count || 0);
+  const badge = $('navErrorsBadge');
+  if (errCrit > 0) {
+    badge.textContent = errCrit > 99 ? '99+' : String(errCrit);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+  });
+
+  const box = $('tabContent');
+  if (!payload) {
+    box.innerHTML = `
+      <div class="card empty-box">
+        <strong>Магазин подключён!</strong><br>
+        SmartPrice HUB в магазине готовит и отправляет первый снимок аналитики. Нажмите кнопку <strong>↻</strong> через 10–15 секунд.
+      </div>`;
+    return;
+  }
+
+  if (state.activeTab === 'finance') box.innerHTML = renderFinanceTab(payload, st);
+  else if (state.activeTab === 'shifts') box.innerHTML = renderShiftsTab(payload);
+  else if (state.activeTab === 'errors') box.innerHTML = renderErrorsTab(payload);
+  else if (state.activeTab === 'stock') box.innerHTML = renderStockTab(payload);
+  else box.innerHTML = renderInsightsTab(payload);
+
+  wireTabInteractions(payload);
+}
+
+function renderFinanceTab(p, st) {
+  const f = p.finance || {};
+  const profitHidden = Boolean(f.profit_hidden || !st.can_view_profit);
+  const daily = Array.isArray(f.daily) ? f.daily : [];
+  const maxDaily = Math.max(1, ...daily.map((d) => Number(d.revenue) || 0));
+
+  const sparkHtml = daily.length > 1
+    ? `<div class="spark-bars">${daily.map((d) => {
+        const h = Math.max(8, Math.round(((Number(d.revenue) || 0) / maxDaily) * 100));
+        return `<div class="spark-col" style="height:${h}%" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></div>`;
+      }).join('')}</div>`
+    : '';
+
+  const banks = Array.isArray(f.banks) ? f.banks : [];
+  const banksHtml = banks.length
+    ? banks.map((b) => {
+        const cls = /kaspi/i.test(b.name + b.code) ? 'kaspi' : (/halyk/i.test(b.name + b.code) ? 'halyk' : (/нал|cash/i.test(b.name + b.code) ? 'cash' : 'other'));
+        return `
+          <div class="bar-item">
+            <div class="bar-top">
+              <span>${esc(b.name)}</span>
+              <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%"></div></div>
+            <div class="bar-meta">
+              <span>${b.terminals_count ? `${b.terminals_count} терм.` : 'Касса'}${b.refunds > 0 ? ` · возвраты ${fmtMoney(b.refunds)}` : ''}</span>
+              <span>${esc(fmtPct(b.share_pct))}</span>
+            </div>
+          </div>`;
+      }).join('')
+    : '<div class="empty-box" style="padding:10px 0;">Нет разбивки по оплатам за выбранный период.</div>';
+
+  const cashiers = Array.isArray(f.cashiers) ? f.cashiers : [];
+  const cashiersHtml = cashiers.length
+    ? cashiers.map((c, idx) => `
+        <div class="row-item">
+          ${userIconSvg(idx)}
+          <div class="row-main">
+            <div class="row-title">${esc(c.name)}</div>
+            <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}${c.discount_pct > 0 ? ` · скидки ${fmtPct(c.discount_pct)}` : ''}</div>
+          </div>
+          <div class="row-right">
+            <div class="row-money">${esc(fmtMoney(c.revenue))}</div>
+            <div class="row-pct"><span class="pill ${c.status === 'alert' ? 'bad' : 'ok'}" style="padding:1px 6px;font-size:10px;">${c.status === 'alert' ? 'Внимание' : 'Норма'}</span></div>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-box" style="padding:10px 0;">Нет данных по кассирам за этот период.</div>';
+
+  const cats = Array.isArray(f.categories) ? f.categories : [];
+  const catsHtml = cats.length
+    ? cats.map((c, idx) => {
+        const key = `cat_${idx}`;
+        const open = state.expandedCats.has(key);
+        const prods = Array.isArray(c.top_products) ? c.top_products : [];
+        return `
+          <div class="cat-card">
+            <button type="button" class="cat-head" data-cat-toggle="${key}">
+              <div style="min-width:0; flex:1;">
+                <div class="row-title">${esc(c.name)}</div>
+                <div class="row-sub">Выручка ${fmtShortMoney(c.revenue)}${!profitHidden && c.margin_pct !== null ? ` · маржа ${fmtPct(c.margin_pct)}` : ''}</div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div class="row-money" style="color:${!profitHidden && c.profit !== null ? 'var(--accent)' : 'var(--text)'};">
+                  ${!profitHidden && c.profit !== null ? fmtShortMoney(c.profit) : fmtShortMoney(c.revenue)}
+                </div>
+                <div class="row-pct">${open ? '▲ свернуть' : `▼ ТОП-${prods.length || 0}`}</div>
+              </div>
+            </button>
+            ${open && prods.length ? `
+              <div class="cat-body">
+                ${prods.map((pr) => `
+                  <div class="cat-prod">
+                    <span class="cat-prod-name">${esc(pr.name)} <span style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</span></span>
+                    <span class="cat-prod-val">${esc(fmtMoney(pr.revenue))}</span>
+                  </div>`).join('')}
+              </div>` : ''}
+          </div>`;
+      }).join('')
+    : '<div class="empty-box" style="padding:10px 0;">Категории появятся после обновления среза продаж.</div>';
+
+  const bvs = f.buy_sell || {};
+  const totalBvs = Math.max(1, (Number(bvs.purchased) || 0) + (Number(bvs.sold_cost) || 0));
+  const buyPct = Math.round(((Number(bvs.purchased) || 0) / totalBvs) * 100);
+
+  return `
+    <div class="card hero-card">
+      <div class="card-head">
+        <span class="card-title">Чистая выручка (${p.meta?.days || 30} дн.)</span>
+        <span class="pill ok">${fmtInt(f.checks_count)} чеков</span>
+      </div>
+      <div class="hero-money">${esc(fmtMoney(f.net_revenue))}</div>
+      <div class="hero-sub">Средний чек: <strong>${esc(fmtMoney(f.avg_check))}</strong> · Скидки: ${esc(fmtPct(f.discount_pct))}</div>
+      ${sparkHtml}
+    </div>
+
+    ${profitHidden ? `
+      <div class="card" style="font-size:12.5px; color:var(--text-sec); display:flex; align-items:center; gap:9px;">
+        ${SVG_LOCK}
+        <span>Показатели себестоимости и чистой прибыли скрыты владельцем для вашей роли.</span>
+      </div>
+    ` : `
+      <div class="kpi-grid-2">
+        <div class="kpi-box">
+          <span class="kpi-lbl">Валовая прибыль</span>
+          <span class="kpi-val pos">${esc(fmtShortMoney(f.gross_profit))}</span>
+          <span class="kpi-sub">Маржа ${esc(fmtPct(f.gross_margin_pct))}</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-lbl">Чистая прибыль</span>
+          <span class="kpi-val ${(Number(f.net_profit) || 0) >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.net_profit))}</span>
+          <span class="kpi-sub">Рентаб. ${esc(fmtPct(f.net_margin_pct))}</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Воронка прибыли</span></div>
+        <div class="wf-row"><span class="wf-name">Чистая выручка</span><span class="wf-amt">${esc(fmtMoney(f.net_revenue))}</span></div>
+        <div class="wf-row"><span class="wf-name">− Себестоимость товара</span><span class="wf-amt neg">−${esc(fmtMoney(f.cost_of_goods))}</span></div>
+        <div class="wf-row"><span class="wf-name">= Валовая прибыль</span><span class="wf-amt pos">${esc(fmtMoney(f.gross_profit))}</span></div>
+        <div class="wf-row"><span class="wf-name">− Списания / потери</span><span class="wf-amt neg">−${esc(fmtMoney(f.losses_total))}</span></div>
+        <div class="wf-row"><span class="wf-name">− Аренда, ФОТ, эквайринг</span><span class="wf-amt neg">−${esc(fmtMoney((Number(f.opex_total) || 0) + (Number(f.acquiring_commission) || 0)))}</span></div>
+        <div class="wf-row"><span class="wf-name"><strong>= Чистая прибыль</strong></span><span class="wf-amt ${(Number(f.net_profit) || 0) >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(f.net_profit))}</span></div>
+      </div>
+    `}
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Способы оплаты</span>
+        <span class="pill ok">Безнал ${esc(fmtPct(f.non_cash_pct))}</span>
+      </div>
+      ${banksHtml}
+    </div>
+
+    ${Array.isArray(f.stores_comparison) && f.stores_comparison.length >= 2 ? `
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Магазины базы</span>
+          <span class="pill">${f.stores_comparison.length}</span>
+        </div>
+        ${f.stores_comparison.map((sc) => `
+          <div class="wf-row">
+            <span class="wf-name">${esc(sc.name)} <small style="color:var(--text-muted);">(${fmtInt(sc.checks_count)} чек.${sc.buy_value > 0 ? ` · ост. ${fmtShortMoney(sc.buy_value)}` : ''})</small></span>
+            <span class="wf-amt pos">${esc(fmtShortMoney(sc.revenue))}</span>
+          </div>`).join('')}
+      </div>` : ''}
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Закупки и продажи (в закупе)</span>
+        <span class="pill ${bvs.status === 'overstock' ? 'warn' : 'ok'}">${bvs.status === 'overstock' ? 'Затоваривание' : (bvs.status === 'destock' ? 'Распродажа' : 'Баланс')}</span>
+      </div>
+      <div class="bar-top" style="font-size:12px;">
+        <span>Закуплено: <strong>${esc(fmtShortMoney(bvs.purchased))}</strong></span>
+        <span style="color:var(--accent);">Продано: <strong>${esc(fmtShortMoney(bvs.sold_cost))}</strong></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${buyPct}%; background:var(--blue);"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Прибыль по категориям</span>
+        <span class="pill">${cats.length} кат.</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">${catsHtml}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Контроль кассиров</span>
+        <span class="pill">${cashiers.length}</span>
+      </div>
+      <div>${cashiersHtml}</div>
+    </div>
+  `;
+}
+
+function renderShiftsTab(p) {
+  const sh = p.shifts?.latest || null;
+  const hist = Array.isArray(p.shifts?.history) ? p.shifts.history : [];
+
+  if (!sh || !sh.available) {
+    return `
+      <div class="card empty-box">
+        <strong>Данных по сменам пока нет.</strong><br>
+        Откройте вкладку «Смены» в SmartPrice HUB хотя бы один раз — и смены начнут автоматически появляться здесь.
+      </div>`;
+  }
+
+  const banks = Array.isArray(sh.banks) ? sh.banks : [];
+  const cashiers = Array.isArray(sh.cashiers) ? sh.cashiers : [];
+  const topProds = Array.isArray(sh.top_products) ? sh.top_products : [];
+
+  return `
+    <div class="card hero-card">
+      <div class="card-head">
+        <span class="card-title">Смена за ${esc(fmtYmd(sh.shift_date))}</span>
+        ${sh.prev_week_delta_pct !== null ? `<span class="pill ${sh.prev_week_delta_pct >= 0 ? 'ok' : 'bad'}">${sh.prev_week_delta_pct >= 0 ? '+' : ''}${esc(fmtPct(sh.prev_week_delta_pct))} к прошл. нед.</span>` : ''}
+      </div>
+      <div class="hero-money">${esc(fmtMoney(sh.net_revenue))}</div>
+      <div class="hero-sub">${fmtInt(sh.checks_count)} чеков · ср. чек ${esc(fmtMoney(sh.avg_check))}</div>
+    </div>
+
+    <div class="kpi-grid-2">
+      <div class="kpi-box">
+        <span class="kpi-lbl">Наличные</span>
+        <span class="kpi-val">${esc(fmtMoney(sh.cash_amount))}</span>
+        <span class="kpi-sub">${esc(fmtPct(100 - (Number(sh.non_cash_pct) || 0)))} смены</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-lbl">Безналичные</span>
+        <span class="kpi-val pos">${esc(fmtMoney(sh.non_cash_amount))}</span>
+        <span class="kpi-sub">${esc(fmtPct(sh.non_cash_pct))} смены</span>
+      </div>
+    </div>
+
+    ${banks.length ? `
+      <div class="card">
+        <div class="card-head"><span class="card-title">Оплаты смены</span></div>
+        ${banks.map((b) => `
+          <div class="wf-row">
+            <span class="wf-name">${esc(b.name)} (${esc(fmtPct(b.share_pct))})</span>
+            <span class="wf-amt">${esc(fmtMoney(b.amount))}</span>
+          </div>`).join('')}
+      </div>` : ''}
+
+    ${cashiers.length ? `
+      <div class="card">
+        <div class="card-head"><span class="card-title">Кассиры смены</span></div>
+        ${cashiers.map((c, idx) => `
+          <div class="row-item">
+            ${userIconSvg(idx)}
+            <div class="row-main">
+              <div class="row-title">${esc(c.name)}</div>
+              <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}</div>
+            </div>
+            <div class="row-right"><div class="row-money">${esc(fmtMoney(c.revenue))}</div></div>
+          </div>`).join('')}
+      </div>` : ''}
+
+    ${topProds.length ? `
+      <div class="card">
+        <div class="card-head"><span class="card-title">ТОП товаров смены</span></div>
+        ${topProds.map((pr, i) => `
+          <div class="wf-row">
+            <span class="wf-name">${i + 1}. ${esc(pr.name)} <small style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</small></span>
+            <span class="wf-amt">${esc(fmtMoney(pr.revenue))}</span>
+          </div>`).join('')}
+      </div>` : ''}
+
+    ${hist.length > 1 ? `
+      <div class="card">
+        <div class="card-head"><span class="card-title">Последние смены</span></div>
+        ${hist.map((h) => `
+          <div class="wf-row">
+            <span class="wf-name">${esc(fmtYmd(h.shift_date))} · ${fmtInt(h.checks_count)} чек.</span>
+            <span class="wf-amt">${esc(fmtMoney(h.net_revenue))}</span>
+          </div>`).join('')}
+      </div>` : ''}
+  `;
+}
+
+function renderErrorsTab(p) {
+  const e = p.errors || {};
+  const score = Math.max(0, Math.min(100, Math.round(Number(e.health_score) || 0)));
+  const ringColor = score >= 75 ? 'var(--accent)' : (score >= 45 ? 'var(--warn)' : 'var(--danger)');
+  const dash = 2 * Math.PI * 30;
+  const offset = dash * (1 - score / 100);
+  const counts = e.counts || {};
+  const items = Array.isArray(e.top_items) ? e.top_items : [];
+  const filtered = state.activeErrFilter === 'all' ? items : items.filter((x) => x.type === state.activeErrFilter);
+
+  const chipKeys = ['all', 'selling_at_loss', 'zero_cost', 'price_anomaly', 'negative_stock', 'duplicate_barcode', 'no_barcode', 'zero_price'];
+
+  return `
+    <div class="card">
+      <div class="purity-box">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 74 74" width="74" height="74" style="transform:rotate(-90deg);">
+            <circle cx="37" cy="37" r="30" fill="none" stroke="var(--surface-soft)" stroke-width="7"/>
+            <circle cx="37" cy="37" r="30" fill="none" stroke="${ringColor}" stroke-width="7" stroke-linecap="round"
+              stroke-dasharray="${dash.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+          </svg>
+          <div class="ring-val" style="color:${ringColor};">${score}<small>из 100</small></div>
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:14px; font-weight:800;">Индекс чистоты базы 1С</div>
+          <div style="font-size:12px; color:var(--text-sec); margin-top:2px;">
+            Критично: <strong style="color:var(--danger);">${fmtInt(e.critical_count)}</strong> ·
+            Касса: <strong style="color:var(--warn);">${fmtInt(e.important_count)}</strong> ·
+            Гигиена: <strong>${fmtInt(e.hygiene_count)}</strong>
+          </div>
+          <div style="font-size:12px; color:var(--danger); font-weight:800; margin-top:4px;">
+            Риск по остаткам: ${esc(fmtShortMoney(e.critical_impact_kzt))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-scroll">
+      ${chipKeys.map((k) => {
+        const cnt = k === 'all' ? items.length : Number(counts[k] || 0);
+        return `<button type="button" class="chip-btn ${state.activeErrFilter === k ? 'active' : ''}" data-err-filter="${k}">${esc(ERROR_TYPE_LABELS[k] || k)} · ${fmtInt(cnt)}</button>`;
+      }).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Приоритетные ошибки (тап — копировать)</span>
+        <span class="pill bad">${filtered.length}</span>
+      </div>
+      ${filtered.length ? filtered.map((it) => `
+        <div class="err-item" data-copy-name="${esc(it.name)}">
+          <div class="err-item-top">
+            <span class="err-name">${esc(it.name)}</span>
+            ${it.impact_kzt > 0 ? `<span class="err-impact">${esc(fmtMoney(it.impact_kzt))}</span>` : ''}
+          </div>
+          <div class="err-detail">${esc(ERROR_TYPE_LABELS[it.type] || it.type)} · ост. ${it.stock} ${esc(it.unit)} · ${esc(it.detail)}</div>
+        </div>`).join('') : '<div class="empty-box" style="padding:12px 0;">Ошибок по этому фильтру не найдено.</div>'}
+    </div>
+  `;
+}
+
+function renderStockTab(p) {
+  const s = p.stock || {};
+  const deadTop = Array.isArray(s.dead_stock_top) ? s.dead_stock_top : [];
+  const lowHot = Array.isArray(s.low_stock_hot) ? s.low_stock_hot : [];
+
+  return `
+    <div class="kpi-grid-2">
+      <div class="kpi-box">
+        <span class="kpi-lbl">Товаров в базе</span>
+        <span class="kpi-val">${fmtInt(s.total_sku)}</span>
+        <span class="kpi-sub">Оборач. ${s.turnover_days ? `${s.turnover_days} дн.` : '—'}</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-lbl">Остаток в закупе</span>
+        <span class="kpi-val pos">${esc(fmtShortMoney(s.stock_buy_value || s.total_stock_value))}</span>
+        <span class="kpi-sub">Розница ${esc(fmtShortMoney(s.total_stock_value))}</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-lbl">Неликвиды (0 прод.)</span>
+        <span class="kpi-val neg">${esc(fmtShortMoney(s.dead_stock_total_value))}</span>
+        <span class="kpi-sub">${fmtInt(s.dead_stock_count)} позиций</span>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-lbl">Очередь ценников</span>
+        <span class="kpi-val ${s.price_sla_overdue > 0 ? 'neg' : 'pos'}">${fmtInt(s.price_sla_pending)}</span>
+        <span class="kpi-sub">Просрочено >1ч: ${fmtInt(s.price_sla_overdue)}</span>
+      </div>
+    </div>
+
+    ${Array.isArray(s.warehouses_stock) && s.warehouses_stock.length > 0 ? `
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Оценка остатков по складам</span>
+          <span class="pill ok">${s.warehouses_stock.length} скл.</span>
+        </div>
+        ${s.warehouses_stock.map((w) => `
+          <div class="wf-row">
+            <span class="wf-name">${esc(w.warehouse_name)}${w.shop_name ? ` <small style="color:var(--text-muted);">(${esc(w.shop_name)})</small>` : ''}<div style="font-size:11px; color:var(--text-muted);">${fmtInt(w.sku_count)} поз.${w.negative_sku_count > 0 ? ` · минусов ${fmtInt(w.negative_sku_count)}` : ''}</div></span>
+            <span class="wf-amt" style="text-align:right;">
+              <div style="color:var(--accent);">${esc(fmtShortMoney(w.retail_value))}</div>
+              ${w.buy_value > 0 ? `<div style="font-size:11px; color:var(--text-muted);">закуп ${esc(fmtShortMoney(w.buy_value))}</div>` : ''}
+            </span>
+          </div>`).join('')}
+      </div>` : ''}
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Срочно заканчиваются хиты</span>
+        <span class="pill warn">${lowHot.length}</span>
+      </div>
+      ${lowHot.length ? lowHot.map((it) => `
+        <div class="wf-row">
+          <span class="wf-name">${esc(it.name)} <small style="color:var(--text-muted);">(${it.stock} ${esc(it.unit)})</small></span>
+          <span class="wf-amt neg">≈ ${it.days_left} дн.</span>
+        </div>`).join('') : '<div class="empty-box" style="padding:10px 0;">По всем хитам продаж запас в норме.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">ТОП замороженных неликвидов</span>
+        <span class="pill bad">${deadTop.length}</span>
+      </div>
+      ${deadTop.length ? deadTop.map((it) => `
+        <div class="wf-row">
+          <span class="wf-name">${esc(it.name)} <small style="color:var(--text-muted);">(${it.stock} ${esc(it.unit)})</small></span>
+          <span class="wf-amt neg">${esc(fmtMoney(it.frozen_value))}</span>
+        </div>`).join('') : '<div class="empty-box" style="padding:10px 0;">Неликвиды не зафиксированы.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Работа ТСД и гигиена</span></div>
+      <div class="wf-row"><span class="wf-name">Документов с ТСД</span><span class="wf-amt">${fmtInt(s.tsd_docs)} (${fmtInt(s.tsd_lines)} стр.)</span></div>
+      <div class="wf-row"><span class="wf-name">Отрицательные остатки</span><span class="wf-amt ${s.negative_stock > 0 ? 'neg' : ''}">${fmtInt(s.negative_stock)}</span></div>
+      <div class="wf-row"><span class="wf-name">Без штрихкода</span><span class="wf-amt">${fmtInt(s.no_barcode)}</span></div>
+    </div>
+  `;
+}
+
+function buildQuickInsight(p, kind) {
+  const f = p.finance || {};
+  const e = p.errors || {};
+  const s = p.stock || {};
+  const cats = Array.isArray(f.categories) ? f.categories : [];
+  const cashiers = Array.isArray(f.cashiers) ? f.cashiers : [];
+
+  if (kind === 'money') {
+    const lines = [
+      `Финансовый срез за ${p.meta?.days || 30} дн.:`,
+      `• Выручка: ${fmtMoney(f.net_revenue)} (${fmtInt(f.checks_count)} чеков, ср. чек ${fmtMoney(f.avg_check)})`,
+    ];
+    if (!f.profit_hidden && f.gross_profit !== null) {
+      lines.push(`• Валовая прибыль: ${fmtMoney(f.gross_profit)} (маржа ${fmtPct(f.gross_margin_pct)})`);
+      lines.push(`• Чистая прибыль: ${fmtMoney(f.net_profit)} (рентабельность ${fmtPct(f.net_margin_pct)})`);
+    }
+    if (cats.length) {
+      lines.push(`\nТОП-3 категории по выручке:\n` + cats.slice(0, 3).map((c, i) => `${i + 1}. ${c.name} — ${fmtShortMoney(c.revenue)}`).join('\n'));
+    }
+    return lines.join('\n');
+  }
+
+  if (kind === 'risks') {
+    const lossItems = (e.top_items || []).filter((x) => x.type === 'selling_at_loss').slice(0, 5);
+    const lines = [
+      `Главные точки потерь прямо сейчас:`,
+      `• Индекс чистоты 1С: ${e.health_score}/100 (критичных: ${fmtInt(e.critical_count)}, риск: ${fmtShortMoney(e.critical_impact_kzt)})`,
+      `• Заморожено в неликвидах: ${fmtShortMoney(s.dead_stock_total_value)} (${fmtInt(s.dead_stock_count)} поз.)`,
+    ];
+    if (lossItems.length) {
+      lines.push(`\nПродажа в минус (топ-5):\n` + lossItems.map((x) => `• ${x.name}: ${x.detail}`).join('\n'));
+    }
+    return lines.join('\n');
+  }
+
+  const alerts = cashiers.filter((c) => c.status === 'alert');
+  const leader = cashiers[0];
+  return [
+    `Касса и дисциплина персонала:`,
+    leader ? `• Лидер по выручке: ${leader.name} — ${fmtMoney(leader.revenue)} (${fmtInt(leader.checks_count)} чек.)` : '• Данных по кассирам пока нет.',
+    alerts.length
+      ? `• Внимание по скидкам (${alerts.length}): ` + alerts.map((a) => `${a.name} (${fmtPct(a.discount_pct)})`).join(', ')
+      : '• Аномальных скидок по кассирам не выявлено.',
+    `• Ценники в очереди: ${fmtInt(s.price_sla_pending)} (просрочено >1ч: ${fmtInt(s.price_sla_overdue)}).`,
+  ].join('\n');
+}
+
+function renderInsightsTab(p) {
+  const answer = state.insightAnswer || buildQuickInsight(p, 'money');
+  return `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Быстрая сводка руководителя</span>
+        <span class="pill ok">По живым данным</span>
+      </div>
+      <div class="insight-pill-row">
+        <button type="button" class="quick-q" data-insight="money">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          <span>Где деньги и маржа?</span>
+        </button>
+        <button type="button" class="quick-q" data-insight="risks">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <span>Где теряем деньги?</span>
+        </button>
+        <button type="button" class="quick-q" data-insight="staff">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Кассиры и ценники</span>
+        </button>
+      </div>
+      <div class="insight-answer">${esc(answer)}</div>
+    </div>
+  `;
+}
+
+function wireTabInteractions(payload) {
+  document.querySelectorAll('[data-cat-toggle]').forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.catToggle;
+      if (state.expandedCats.has(k)) state.expandedCats.delete(k);
+      else state.expandedCats.add(k);
+      renderMain();
+    };
+  });
+  document.querySelectorAll('[data-err-filter]').forEach((btn) => {
+    btn.onclick = () => {
+      state.activeErrFilter = btn.dataset.errFilter;
+      renderMain();
+    };
+  });
+  document.querySelectorAll('[data-copy-name]').forEach((el) => {
+    el.onclick = () => {
+      const name = el.dataset.copyName || '';
+      if (!name) return;
+      navigator.clipboard?.writeText(name).then(() => showToast(`Скопировано: ${name}`)).catch(() => {});
+    };
+  });
+  document.querySelectorAll('[data-insight]').forEach((btn) => {
+    btn.onclick = () => {
+      state.insightAnswer = buildQuickInsight(payload, btn.dataset.insight);
+      renderMain();
+    };
+  });
+}
+
+// === УПРАВЛЕНИЕ ДОСТУПОМ (ВЛАДЕЛЕЦ) ===
+async function openAccessModal() {
+  const st = activeStore();
+  if (!st || st.role !== 'owner') return;
+  setNotice('accessNotice', '', false);
+  $('modalAccess').classList.remove('hidden');
+  await refreshMembersList();
+}
+
+async function refreshMembersList() {
+  const st = activeStore();
+  if (!st) return;
+  const wrap = $('membersListWrap');
+  wrap.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted);">Загрузка списка доступов...</div>';
+  try {
+    const data = await callEdge('director-access', { action: 'list_members', hub_id: st.hub_id }, true);
+    const list = data.members || [];
+    wrap.innerHTML = list.map((m) => `
+      <div class="member-row">
+        <div class="member-top">
+          <strong style="font-size:13px; word-break:break-all;">${esc(m.email)}</strong>
+          <span class="pill ${m.role === 'owner' ? 'ok' : ''}">${m.role === 'owner' ? 'Владелец' : (m.role === 'partner' ? 'Партнёр' : 'Управляющий')}</span>
+        </div>
+        <div class="member-actions">
+          <span style="font-size:11.5px; color:var(--text-muted); display:inline-flex; align-items:center; gap:6px;">
+            <span class="member-dot ${m.joined ? 'is-ok' : 'is-wait'}"></span>
+            ${m.joined ? 'Активен' : 'Ожидает входа'} · ${m.can_view_profit ? 'Видит прибыль' : 'Без прибыли'}
+          </span>
+          ${m.role !== 'owner' ? `
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="link-btn" data-toggle-profit="${esc(m.id)}" data-cur="${m.can_view_profit ? '1' : '0'}">${m.can_view_profit ? 'Скрыть прибыль' : 'Открыть прибыль'}</button>
+              <button type="button" class="link-btn danger" data-revoke-member="${esc(m.id)}">Отключить</button>
+            </div>` : ''}
+        </div>
+      </div>`).join('');
+
+    wrap.querySelectorAll('[data-toggle-profit]').forEach((btn) => {
+      btn.onclick = async () => {
+        try {
+          await callEdge('director-access', {
+            action: 'update_member',
+            hub_id: st.hub_id,
+            member_id: btn.dataset.toggleProfit,
+            can_view_profit: btn.dataset.cur !== '1',
+          }, true);
+          await refreshMembersList();
+          showToast('Права обновлены');
+        } catch (e) {
+          setNotice('accessNotice', e.message, true);
+        }
+      };
+    });
+
+    wrap.querySelectorAll('[data-revoke-member]').forEach((btn) => {
+      btn.onclick = async () => {
+        try {
+          await callEdge('director-access', {
+            action: 'revoke_member',
+            hub_id: st.hub_id,
+            member_id: btn.dataset.revokeMember,
+          }, true);
+          await refreshMembersList();
+          showToast('Доступ отключён');
+        } catch (e) {
+          setNotice('accessNotice', e.message, true);
+        }
+      };
+    });
+  } catch (e) {
+    setNotice('accessNotice', e.message, true);
+  }
+}
+
+// === ОБРАБОТЧИКИ СОБЫТИЙ ===
+function startResendCooldown() {
+  clearInterval(state.resendTimer);
+  let left = 60;
+  const btn = $('btnResendOtp');
+  const tick = () => {
+    if (left <= 0) {
+      btn.disabled = false;
+      btn.textContent = 'Отправить код повторно';
+      clearInterval(state.resendTimer);
+    } else {
+      btn.disabled = true;
+      btn.textContent = `Отправить повторно (${left} с)`;
+      left--;
+    }
+  };
+  tick();
+  state.resendTimer = setInterval(tick, 1000);
+}
+
+function bindEvents() {
+  $('btnAuthTheme').onclick = toggleTheme;
+  $('btnMainTheme').onclick = toggleTheme;
+
+  $('formSendOtp').onsubmit = async (ev) => {
+    ev.preventDefault();
+    setNotice('authNotice', '', false);
+    const email = $('authEmailInput').value.trim().toLowerCase();
+    if (!email) return;
+    $('btnSendOtp').disabled = true;
+    $('btnSendOtp').textContent = 'Отправка...';
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
+      if (error) throw error;
+      state.pendingEmail = email;
+      $('otpTargetEmail').textContent = email;
+      $('formSendOtp').classList.add('hidden');
+      $('formVerifyOtp').classList.remove('hidden');
+      $('authOtpInput').value = '';
+      $('authOtpInput').focus();
+      startResendCooldown();
+      setNotice('authNotice', 'Письмо с 6-значным кодом отправлено (проверьте «Входящие» и «Спам»).', false);
+    } catch (e) {
+      setNotice('authNotice', e.message || 'Не удалось отправить код', true);
+    } finally {
+      $('btnSendOtp').disabled = false;
+      $('btnSendOtp').textContent = 'Получить код на почту';
+    }
+  };
+
+  $('btnChangeEmail').onclick = () => {
+    $('formVerifyOtp').classList.add('hidden');
+    $('formSendOtp').classList.remove('hidden');
+    setNotice('authNotice', '', false);
+  };
+
+  $('btnResendOtp').onclick = async () => {
+    if (!state.pendingEmail) return;
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: state.pendingEmail,
+        options: { shouldCreateUser: true },
+      });
+      if (error) throw error;
+      startResendCooldown();
+      setNotice('authNotice', 'Новый код отправлен на почту.', false);
+    } catch (e) {
+      setNotice('authNotice', e.message, true);
+    }
+  };
+
+  $('formVerifyOtp').onsubmit = async (ev) => {
+    ev.preventDefault();
+    setNotice('authNotice', '', false);
+    const token = $('authOtpInput').value.replace(/\D/g, '').slice(0, 6);
+    if (token.length !== 6) {
+      setNotice('authNotice', 'Введите ровно 6 цифр кода из письма.', true);
+      return;
+    }
+    $('btnVerifyOtp').disabled = true;
+    $('btnVerifyOtp').textContent = 'Проверка...';
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: state.pendingEmail,
+        token,
+        type: 'email',
+      });
+      if (error) throw error;
+      state.session = data.session;
+      await bootstrapCabinet();
+    } catch (e) {
+      setNotice('authNotice', e.message || 'Неверный или просроченный код', true);
+    } finally {
+      $('btnVerifyOtp').disabled = false;
+      $('btnVerifyOtp').textContent = 'Войти в кабинет';
+    }
+  };
+
+  $('formRedeemCode').onsubmit = async (ev) => {
+    ev.preventDefault();
+    setNotice('pairNotice', '', false);
+    const code = $('pairCodeInput').value.trim();
+    if (!code) return;
+    $('btnRedeemCode').disabled = true;
+    $('btnRedeemCode').textContent = 'Подключение...';
+    try {
+      const res = await callEdge('director-pair', { action: 'redeem_code', code }, true);
+      state.pendingDeepCode = '';
+      // Очищаем ?code= из URL после успешной активации
+      try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+      showToast(`Магазин «${res.company_name || 'Smart Price'}» подключён!`);
+      await bootstrapCabinet();
+    } catch (e) {
+      setNotice('pairNotice', e.message, true);
+    } finally {
+      $('btnRedeemCode').disabled = false;
+      $('btnRedeemCode').textContent = 'Подключить магазин';
+    }
+  };
+
+  $('btnPairBack').onclick = () => {
+    state.pendingDeepCode = '';
+    showView('viewMain');
+  };
+
+  const doLogout = async () => {
+    await supabase.auth.signOut();
+    state.session = null;
+    state.stores = [];
+    $('modalStores').classList.add('hidden');
+    $('modalAccess').classList.add('hidden');
+    $('formVerifyOtp').classList.add('hidden');
+    $('formSendOtp').classList.remove('hidden');
+    showView('viewAuth');
+  };
+  $('btnPairLogout').onclick = doLogout;
+  $('btnMainLogout').onclick = doLogout;
+
+  document.querySelectorAll('#periodStrip .period-pill').forEach((btn) => {
+    btn.onclick = () => {
+      const p = btn.dataset.period;
+      const st = activeStore();
+      if (!st?.snapshots?.[p]) {
+        showToast('Для этого периода снимок ещё не формировался в Хабе');
+        return;
+      }
+      state.activePeriod = p;
+      state.insightAnswer = '';
+      renderMain();
+    };
+  });
+
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
+    btn.onclick = () => {
+      state.activeTab = btn.dataset.tab;
+      renderMain();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+  });
+
+  $('btnRefreshData').onclick = () => bootstrapCabinet(false);
+
+  $('btnStorePicker').onclick = () => {
+    const wrap = $('storesListWrap');
+    wrap.innerHTML = state.stores.map((s, idx) => `
+      <button type="button" class="store-opt ${idx === state.activeStoreIdx ? 'active' : ''}" data-pick-store="${idx}">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800;">${esc(s.store_name)}</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">${s.role === 'owner' ? 'Владелец' : (s.role === 'partner' ? 'Партнёр' : 'Управляющий')} · ${fmtDateShort(s.last_sync_at)}</div>
+        </div>
+        ${idx === state.activeStoreIdx ? '<span class="pill ok">Активен</span>' : ''}
+      </button>`).join('');
+
+    wrap.querySelectorAll('[data-pick-store]').forEach((b) => {
+      b.onclick = () => {
+        state.activeStoreIdx = Number(b.dataset.pickStore) || 0;
+        state.expandedCats.clear();
+        state.insightAnswer = '';
+        $('modalStores').classList.add('hidden');
+        renderMain();
+      };
+    });
+    $('modalStores').classList.remove('hidden');
+  };
+
+  $('btnCloseStores').onclick = () => $('modalStores').classList.add('hidden');
+  $('btnAddStoreOpen').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    $('pairCodeInput').value = '';
+    setNotice('pairNotice', '', false);
+    $('btnPairBack').classList.remove('hidden');
+    showView('viewPair');
+  };
+
+  $('btnManageAccess').onclick = openAccessModal;
+  $('btnCloseAccess').onclick = () => $('modalAccess').classList.add('hidden');
+
+  $('formInviteMember').onsubmit = async (ev) => {
+    ev.preventDefault();
+    setNotice('accessNotice', '', false);
+    const st = activeStore();
+    if (!st) return;
+    const email = $('inviteEmailInput').value.trim().toLowerCase();
+    const role = $('inviteRoleSelect').value;
+    const can_view_profit = $('inviteCanProfit').checked;
+    $('btnInviteSubmit').disabled = true;
+    try {
+      await callEdge('director-access', {
+        action: 'invite_member',
+        hub_id: st.hub_id,
+        email,
+        role,
+        can_view_profit,
+      }, true);
+      $('inviteEmailInput').value = '';
+      setNotice('accessNotice', `Доступ для ${email} выдан. Сотрудник просто входит по своей почте.`, false);
+      await refreshMembersList();
+    } catch (e) {
+      setNotice('accessNotice', e.message, true);
+    } finally {
+      $('btnInviteSubmit').disabled = false;
+    }
+  };
+
+  $('btnPwaInstallClose').onclick = () => {
+    localStorage.setItem('sp_pwa_dismissed', '1');
+    $('pwaInstallBanner').classList.add('hidden');
+  };
+
+  $('btnPwaInstallNow').onclick = async () => {
+    if (!state.deferredInstallPrompt) return;
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+    $('pwaInstallBanner').classList.add('hidden');
+  };
+}
+
+// === СТАРТ ===
+async function init() {
+  applyTheme(localStorage.getItem('sp_dir_theme') || 'dark');
+  setupPwaHints();
+  bindEvents();
+
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = (params.get('code') || '').trim();
+  const urlEmail = (params.get('email') || '').trim().toLowerCase();
+  if (urlCode) state.pendingDeepCode = urlCode;
+  if (urlEmail) $('authEmailInput').value = urlEmail;
+
+  const { data } = await supabase.auth.getSession();
+  state.session = data?.session || null;
+  if (state.session) {
+    await bootstrapCabinet(true);
+  } else {
+    showView('viewAuth');
+  }
+}
+
+init();
