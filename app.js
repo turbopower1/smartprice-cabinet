@@ -185,6 +185,8 @@ function showView(name) {
   for (const v of ['viewSplash', 'viewAuth', 'viewPair', 'viewMain']) {
     $(v).classList.toggle('hidden', v !== name);
   }
+  const amb = $('authAmbientBg');
+  if (amb) amb.classList.toggle('hidden', name === 'viewMain');
 }
 
 const SVG_SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -995,7 +997,7 @@ function bindEvents() {
     const email = $('authEmailInput').value.trim().toLowerCase();
     if (!email) return;
     $('btnSendOtp').disabled = true;
-    $('btnSendOtp').textContent = 'Отправка...';
+    $('btnSendOtpText').textContent = 'Отправка...';
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
@@ -1014,7 +1016,7 @@ function bindEvents() {
       setNotice('authNotice', localizeError(e, 'Не удалось отправить код'), true);
     } finally {
       $('btnSendOtp').disabled = false;
-      $('btnSendOtp').textContent = 'Получить код';
+      $('btnSendOtpText').textContent = 'Получить код';
     }
   };
 
@@ -1048,7 +1050,7 @@ function bindEvents() {
       return;
     }
     $('btnVerifyOtp').disabled = true;
-    $('btnVerifyOtp').textContent = 'Проверка...';
+    $('btnVerifyOtpText').textContent = 'Проверка...';
     try {
       const { data, error } = await supabase.auth.verifyOtp({
         email: state.pendingEmail,
@@ -1062,7 +1064,7 @@ function bindEvents() {
       setNotice('authNotice', localizeError(e, 'Неверный или просроченный код'), true);
     } finally {
       $('btnVerifyOtp').disabled = false;
-      $('btnVerifyOtp').textContent = 'Войти';
+      $('btnVerifyOtpText').textContent = 'Войти';
     }
   };
 
@@ -1072,7 +1074,7 @@ function bindEvents() {
     const code = $('pairCodeInput').value.trim();
     if (!code) return;
     $('btnRedeemCode').disabled = true;
-    $('btnRedeemCode').textContent = 'Подключение...';
+    $('btnRedeemCodeText').textContent = 'Подключение...';
     try {
       const res = await callEdge('director-pair', { action: 'redeem_code', code }, true);
       state.pendingDeepCode = '';
@@ -1084,7 +1086,7 @@ function bindEvents() {
       setNotice('pairNotice', localizeError(e, 'Не удалось подключить магазин'), true);
     } finally {
       $('btnRedeemCode').disabled = false;
-      $('btnRedeemCode').textContent = 'Подключить магазин';
+      $('btnRedeemCodeText').textContent = 'Подключить магазин';
     }
   };
 

@@ -14,10 +14,162 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.0.1">
+  <link rel="stylesheet" href="./styles.css?v=1.1.0">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
+    <!-- Атмосферный размытый фон аналитики для экранов загрузки, входа и привязки -->
+    <div id="authAmbientBg" class="auth-ambient-bg" aria-hidden="true">
+      <div class="amb-glow amb-glow-1"></div>
+      <div class="amb-glow amb-glow-2"></div>
+      <div class="amb-glow amb-glow-3"></div>
+
+      <div class="amb-grid">
+        <!-- Карточка 1: Линия тренда выручки -->
+        <div class="amb-tile">
+          <div class="amb-tile-head">
+            <span class="amb-bar-skel" style="width:38%;"></span>
+            <span class="amb-pill-skel"></span>
+          </div>
+          <div class="amb-kpi-val">18 420 500 ₸</div>
+          <svg viewBox="0 0 260 95" class="amb-svg" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="ambGrad1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.42"/>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,78 C32,72 48,46 82,56 C116,66 142,24 176,34 C205,42 232,16 260,8 L260,95 L0,95 Z" fill="url(#ambGrad1)"/>
+            <path d="M0,78 C32,72 48,46 82,56 C116,66 142,24 176,34 C205,42 232,16 260,8" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Карточка 2: Маржа и динамика -->
+        <div class="amb-tile">
+          <div class="amb-tile-head">
+            <span class="amb-bar-skel" style="width:44%;"></span>
+            <span class="amb-pill-skel cyan"></span>
+          </div>
+          <div class="amb-kpi-val cyan">26,4%</div>
+          <svg viewBox="0 0 260 95" class="amb-svg" preserveAspectRatio="none">
+            <path d="M0,66 C45,54 78,70 118,44 C154,22 192,48 260,18" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <path d="M0,80 C52,74 88,52 135,60 C178,68 214,34 260,40" fill="none" stroke="#10b981" stroke-width="2.4" stroke-opacity="0.7" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Карточка 3: Многоцветные столбцы выручки -->
+        <div class="amb-tile">
+          <div class="amb-tile-head">
+            <span class="amb-bar-skel" style="width:50%;"></span>
+          </div>
+          <div class="amb-bars">
+            <span style="height:36%; background:linear-gradient(180deg,#38bdf8,#6366f1);"></span>
+            <span style="height:58%; background:linear-gradient(180deg,#10b981,#0d9488);"></span>
+            <span style="height:44%; background:linear-gradient(180deg,#f59e0b,#ef4444);"></span>
+            <span style="height:72%; background:linear-gradient(180deg,#38bdf8,#8b5cf6);"></span>
+            <span style="height:62%; background:linear-gradient(180deg,#10b981,#059669);"></span>
+            <span style="height:86%; background:linear-gradient(180deg,#22d3ee,#3b82f6);"></span>
+            <span style="height:78%; background:linear-gradient(180deg,#34d399,#10b981);"></span>
+            <span style="height:94%; background:linear-gradient(180deg,#38bdf8,#10b981);"></span>
+          </div>
+        </div>
+
+        <!-- Карточка 4: Столбцы по дням -->
+        <div class="amb-tile">
+          <div class="amb-tile-head">
+            <span class="amb-bar-skel" style="width:36%;"></span>
+          </div>
+          <div class="amb-bars">
+            <span style="height:48%; background:linear-gradient(180deg,#f59e0b,#d97706);"></span>
+            <span style="height:76%; background:linear-gradient(180deg,#10b981,#059669);"></span>
+            <span style="height:52%; background:linear-gradient(180deg,#38bdf8,#0284c7);"></span>
+            <span style="height:88%; background:linear-gradient(180deg,#34d399,#0d9488);"></span>
+            <span style="height:64%; background:linear-gradient(180deg,#a855f7,#6366f1);"></span>
+            <span style="height:92%; background:linear-gradient(180deg,#10b981,#047857);"></span>
+            <span style="height:70%; background:linear-gradient(180deg,#38bdf8,#2563eb);"></span>
+          </div>
+        </div>
+
+        <!-- Карточка 5: Центральный спейсер под карточку входа -->
+        <div class="amb-tile amb-tile-center">
+          <div class="amb-tile-head"><span class="amb-bar-skel" style="width:45%;"></span></div>
+          <svg viewBox="0 0 260 95" class="amb-svg" preserveAspectRatio="none">
+            <path d="M0,74 C55,60 96,30 144,44 C192,58 220,24 260,16" fill="none" stroke="#10b981" stroke-width="3"/>
+          </svg>
+        </div>
+
+        <!-- Карточка 6: Кольцевая диаграмма категорий -->
+        <div class="amb-tile amb-tile-donut">
+          <div class="amb-tile-head"><span class="amb-bar-skel" style="width:52%;"></span></div>
+          <div class="amb-donut-row">
+            <svg viewBox="0 0 100 100" width="84" height="84">
+              <circle cx="50" cy="50" r="34" fill="none" stroke="#10b981" stroke-width="15" stroke-dasharray="74 214" transform="rotate(-90 50 50)"/>
+              <circle cx="50" cy="50" r="34" fill="none" stroke="#38bdf8" stroke-width="15" stroke-dasharray="56 214" stroke-dashoffset="-74" transform="rotate(-90 50 50)"/>
+              <circle cx="50" cy="50" r="34" fill="none" stroke="#f59e0b" stroke-width="15" stroke-dasharray="44 214" stroke-dashoffset="-130" transform="rotate(-90 50 50)"/>
+              <circle cx="50" cy="50" r="34" fill="none" stroke="#8b5cf6" stroke-width="15" stroke-dasharray="40 214" stroke-dashoffset="-174" transform="rotate(-90 50 50)"/>
+            </svg>
+            <div class="amb-legend">
+              <div><i style="background:#10b981;"></i><span style="width:68px;"></span></div>
+              <div><i style="background:#38bdf8;"></i><span style="width:54px;"></span></div>
+              <div><i style="background:#f59e0b;"></i><span style="width:60px;"></span></div>
+              <div><i style="background:#8b5cf6;"></i><span style="width:46px;"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Карточка 7: Финансовые дуги -->
+        <div class="amb-tile">
+          <div class="amb-tile-head"><span class="amb-bar-skel" style="width:46%;"></span></div>
+          <svg viewBox="0 0 260 95" class="amb-svg" preserveAspectRatio="none">
+            <path d="M0,82 C44,50 82,78 128,46 C172,16 212,62 260,26" fill="none" stroke="#38bdf8" stroke-width="2.8"/>
+            <path d="M0,62 C46,84 92,38 140,64 C188,88 220,30 260,48" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-opacity="0.75"/>
+          </svg>
+        </div>
+
+        <!-- Карточка 8: Волна смен -->
+        <div class="amb-tile">
+          <div class="amb-tile-head"><span class="amb-bar-skel" style="width:40%;"></span></div>
+          <svg viewBox="0 0 260 95" class="amb-svg" preserveAspectRatio="none">
+            <path d="M0,78 C38,70 68,40 108,52 C148,64 182,18 222,30 C240,36 250,20 260,12 L260,95 L0,95 Z" fill="url(#ambGrad1)"/>
+            <path d="M0,78 C38,70 68,40 108,52 C148,64 182,18 222,30 C240,36 250,20 260,12" fill="none" stroke="#34d399" stroke-width="2.8"/>
+          </svg>
+        </div>
+
+        <!-- Карточка 9: Сводка касс и трафика -->
+        <div class="amb-tile">
+          <div class="amb-tile-head"><span class="amb-bar-skel" style="width:52%;"></span></div>
+          <div class="amb-rows">
+            <div class="amb-row"><span style="width:52%;"></span><b style="color:#10b981;">+14,2%</b></div>
+            <div class="amb-row"><span style="width:44%;"></span><b style="color:#38bdf8;">842 чек.</b></div>
+            <div class="amb-row"><span style="width:58%;"></span><b style="color:#34d399;">98,4%</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Плавающие стеклянные бейджи с монохромными векторными иконками ритейла -->
+      <div class="amb-float f1">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+      </div>
+      <div class="amb-float f2">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10M12 7v10M16 7v10"/></svg>
+      </div>
+      <div class="amb-float f3">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+      </div>
+      <div class="amb-float f4">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </div>
+      <div class="amb-float f5">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+      </div>
+      <div class="amb-float f6">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+      </div>
+      <div class="amb-float f7">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+      </div>
+    </div>
+
     <!-- Загрузка -->
     <section id="viewSplash" class="center-screen">
       <div class="brand-logo-wrap">
@@ -30,24 +182,35 @@
 
     <!-- Авторизация: Email + 6-значный код (Supabase Auth OTP) -->
     <section id="viewAuth" class="center-screen hidden">
-      <div class="auth-card">
-        <div class="auth-head">
+      <div class="auth-card glass-card">
+        <div class="auth-head auth-head-sep">
           <img src="./icon.png" alt="Smart Price" class="auth-logo">
-          <div>
+          <div style="min-width:0;">
             <div class="auth-brand">Smart Price <span class="badge-ultra">ULTRA</span></div>
-            <div class="auth-sub">Мобильный кабинет руководителя</div>
+            <div class="auth-sub auth-sub-caps">Мобильный кабинет руководителя</div>
           </div>
-          <button type="button" class="icon-pill" id="btnAuthTheme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+          <button type="button" class="icon-pill glass-pill" id="btnAuthTheme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        </div>
+
+        <div class="auth-hero-copy">
+          <h1 class="auth-heading">Вход в кабинет директора</h1>
+          <p class="auth-lead">Управление розничной точкой и аналитикой</p>
         </div>
 
         <div id="authNotice" class="toast-inline hidden"></div>
 
         <!-- Шаг 1: Email -->
         <form id="formSendOtp" class="auth-form">
-          <label class="field-lbl" for="authEmailInput">Email</label>
-          <input type="email" id="authEmailInput" class="text-input" placeholder="director@gmail.com" autocomplete="email" required>
+          <label class="field-lbl field-lbl-ico" for="authEmailInput">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Email</span>
+          </label>
+          <input type="email" id="authEmailInput" class="text-input glass-input" placeholder="director@gmail.com" autocomplete="email" required>
           <div class="field-hint">Пришлём 6-значный код для входа.</div>
-          <button type="submit" id="btnSendOtp" class="btn-primary">Получить код</button>
+          <button type="submit" id="btnSendOtp" class="btn-primary btn-glow">
+            <span id="btnSendOtpText">Получить код</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
         </form>
 
         <!-- Шаг 2: 6-значный код из письма -->
@@ -57,25 +220,33 @@
             <button type="button" class="link-btn" id="btnChangeEmail">Изменить</button>
           </div>
           <label class="field-lbl" for="authOtpInput">Код из письма</label>
-          <input type="text" id="authOtpInput" class="text-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="000000" autocomplete="one-time-code" required>
-          <button type="submit" id="btnVerifyOtp" class="btn-primary">Войти</button>
+          <input type="text" id="authOtpInput" class="text-input glass-input otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="000000" autocomplete="one-time-code" required>
+          <button type="submit" id="btnVerifyOtp" class="btn-primary btn-glow">
+            <span id="btnVerifyOtpText">Войти</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
           <button type="button" id="btnResendOtp" class="btn-ghost" disabled>Отправить повторно (60 с)</button>
         </form>
 
         <div id="pwaAuthHint" class="pwa-tip hidden"></div>
+
+        <div class="auth-sec-foot">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Защищённое соединение · Smart Price Ultra</span>
+        </div>
       </div>
     </section>
 
     <!-- Привязка первого магазина (или добавление ещё одного) -->
     <section id="viewPair" class="center-screen hidden">
-      <div class="auth-card">
-        <div class="auth-head">
+      <div class="auth-card glass-card">
+        <div class="auth-head auth-head-sep">
           <img src="./icon.png" alt="Smart Price" class="auth-logo">
-          <div>
+          <div style="min-width:0;">
             <div class="auth-brand">Подключить магазин</div>
             <div class="auth-sub" id="pairUserEmail">—</div>
           </div>
-          <button type="button" class="icon-pill hidden" id="btnPairBack" title="Закрыть" aria-label="Закрыть">✕</button>
+          <button type="button" class="icon-pill glass-pill hidden" id="btnPairBack" title="Закрыть" aria-label="Закрыть">✕</button>
         </div>
 
         <div id="pairNotice" class="toast-inline hidden"></div>
@@ -88,8 +259,11 @@
 
         <form id="formRedeemCode" class="auth-form">
           <label class="field-lbl" for="pairCodeInput">Код из Хаба</label>
-          <input type="text" id="pairCodeInput" class="text-input otp-input" placeholder="SP-482910" maxlength="9" autocomplete="off" required>
-          <button type="submit" id="btnRedeemCode" class="btn-primary">Подключить магазин</button>
+          <input type="text" id="pairCodeInput" class="text-input glass-input otp-input" placeholder="SP-482910" maxlength="9" autocomplete="off" required>
+          <button type="submit" id="btnRedeemCode" class="btn-primary btn-glow">
+            <span id="btnRedeemCodeText">Подключить магазин</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
         </form>
 
         <div class="pair-footer">
@@ -220,6 +394,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.0.3"></script>
+  <script type="module" src="./app.js?v=1.1.0"></script>
 </body>
 </html>
