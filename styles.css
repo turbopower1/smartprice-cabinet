@@ -398,9 +398,9 @@ html, body {
   100%     { transform: translate(202px, -8px); opacity: 0; }
 }
 @keyframes spV1ArmScan {
-  0%, 26%  { transform: rotate(8deg); }
-  33%, 47% { transform: rotate(-4deg); }
-  54%, 100%{ transform: rotate(8deg); }
+  0%, 24%  { transform: rotate(-38deg); }
+  33%, 48% { transform: rotate(0deg); }
+  56%, 100%{ transform: rotate(-38deg); }
 }
 @keyframes spV1LaserScan {
   0%, 31%  { opacity: 0; }
@@ -444,7 +444,7 @@ html, body {
 .sp-v1-hazard { animation: spV1Hazard 3.6s linear infinite; }
 .sp-v1-beam   { animation: spV1Beam 3.6s ease-out infinite; }
 .sp-v1-box    { animation: spV1BoxFlow 3.6s ease-in-out infinite; }
-.sp-v1-arm    { transform-origin: 155px 49px; animation: spV1ArmScan 3.6s ease-in-out infinite; }
+.sp-v1-arm    { transform-box: view-box; transform-origin: 154.5px 49px; animation: spV1ArmScan 3.6s ease-in-out infinite; }
 .sp-v1-laser  { animation: spV1LaserScan 3.6s ease-in-out infinite; }
 .sp-v1-beep   { transform-box: fill-box; transform-origin: center; animation: spV1BeepPop 3.6s ease-out infinite; }
 .sp-v1-sh1    { animation: spV1Shelf1 3.6s ease-out infinite; }
