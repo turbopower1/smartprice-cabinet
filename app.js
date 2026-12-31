@@ -397,6 +397,60 @@ function userIconSvg(idx) {
   </span>`;
 }
 
+// Цвета и логотипы способов оплаты 1-в-1 как в SmartPrice HUB
+const HUB_BANK_SPECS = {
+  kaspi:    { label: 'Kaspi',        color: '#F14635', img: './img/banks/kaspi.png' },
+  halyk:    { label: 'Halyk Bank',   color: '#01926F', img: './img/banks/halyk.png' },
+  cash:     { label: 'Наличные',     color: '#E5A00D', svg: 'cash' },
+  bcc:      { label: 'БЦК',          color: '#D29E54', img: './img/banks/bcc.png' },
+  freedom:  { label: 'Freedom Bank', color: '#50AE3D', img: './img/banks/freedom.png' },
+  jusan:    { label: 'Jusan Bank',   color: '#F97316', svg: 'jusan' },
+  forte:    { label: 'ForteBank',    color: '#9333EA', svg: 'forte' },
+  bereke:   { label: 'Bereke Bank',  color: '#0284C7', svg: 'bereke' },
+  eurasian: { label: 'Евразийский',  color: '#0D9488', svg: 'card' },
+  bonus:    { label: 'Бонусы',       color: '#D97706', svg: 'card' },
+  other:    { label: 'Безнал / Карты', color: '#64748B', svg: 'card' },
+};
+
+function resolveBankVisual(b) {
+  const rawName = String(b?.name || b?.label || '').trim();
+  const rawCode = String(b?.code || b?.key || '').trim().toLowerCase();
+  const hay = `${rawCode} ${rawName}`.toLowerCase();
+  let key = 'other';
+  if (rawCode && HUB_BANK_SPECS[rawCode]) key = rawCode;
+  else if (/kaspi|каспи/.test(hay)) key = 'kaspi';
+  else if (/halyk|халык|народн/.test(hay)) key = 'halyk';
+  else if (/\bbcc\b|бцк|центркредит|centercredit/.test(hay)) key = 'bcc';
+  else if (/freedom|фридом/.test(hay)) key = 'freedom';
+  else if (/jusan|жусан|alatau/.test(hay)) key = 'jusan';
+  else if (/forte|форте/.test(hay)) key = 'forte';
+  else if (/bereke|береке/.test(hay)) key = 'bereke';
+  else if (/eurasian|евраз/.test(hay)) key = 'eurasian';
+  else if (/бонус|bonus|сертиф/.test(hay)) key = 'bonus';
+  else if ((!rawName && !b?.terminals_count) || (!/безнал|non[- ]?cash/.test(hay) && /(^|[^а-яё])нал(ич|\b)|cash/.test(hay))) key = 'cash';
+
+  const spec = HUB_BANK_SPECS[key] || HUB_BANK_SPECS.other;
+  const label = rawName || spec.label;
+  const rawColor = String(b?.color || '').trim();
+  const color = /^#[0-9a-f]{3,8}$/i.test(rawColor) ? rawColor : spec.color;
+
+  let iconHtml = '';
+  if (spec.img) {
+    iconHtml = `<span class="bank-mini-ico"><img src="${spec.img}" alt="${esc(label)}" loading="lazy"></span>`;
+  } else if (spec.svg === 'cash') {
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#E5A00D"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#FEF08A"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
+  } else if (spec.svg === 'jusan') {
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F97316"/><circle cx="16" cy="13.5" r="4.2" fill="#FFFFFF"/><path d="M7.5 21.5c2.6-2.2 5.5-3.2 8.5-3.2s5.9 1 8.5 3.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span>`;
+  } else if (spec.svg === 'forte') {
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#9333EA"/><rect x="14" y="7.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="14" y="18.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="7.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/><rect x="18.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/></svg></span>`;
+  } else if (spec.svg === 'bereke') {
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0284C7"/><circle cx="16" cy="16" r="6.5" stroke="#FFFFFF" stroke-width="2.2" fill="none"/><circle cx="16" cy="16" r="2.2" fill="#FFFFFF"/></svg></span>`;
+  } else {
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="${color}"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><line x1="6.5" y1="14.2" x2="25.5" y2="14.2" stroke="#FFFFFF" stroke-width="2"/></svg></span>`;
+  }
+  return { key, label, color, iconHtml };
+}
+
 // === РЕНДЕР ОСНОВНОГО КАБИНЕТА ===
 function renderMain() {
   const st = activeStore();
@@ -467,17 +521,17 @@ function renderFinanceTab(p, st) {
   const banks = Array.isArray(f.banks) ? f.banks : [];
   const banksHtml = banks.length
     ? banks.map((b) => {
-        const cls = /kaspi/i.test(b.name + b.code) ? 'kaspi' : (/halyk/i.test(b.name + b.code) ? 'halyk' : (/нал|cash/i.test(b.name + b.code) ? 'cash' : 'other'));
+        const vis = resolveBankVisual(b);
         return `
           <div class="bar-item">
             <div class="bar-top">
-              <span>${esc(b.name)}</span>
+              <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
               <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
             </div>
-            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%"></div></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
             <div class="bar-meta">
               <span>${b.terminals_count ? `${b.terminals_count} терм.` : 'Касса'}${b.refunds > 0 ? ` · возвраты ${fmtMoney(b.refunds)}` : ''}</span>
-              <span>${esc(fmtPct(b.share_pct))}</span>
+              <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
             </div>
           </div>`;
       }).join('')
@@ -669,11 +723,23 @@ function renderShiftsTab(p) {
     ${banks.length ? `
       <div class="card">
         <div class="card-head"><span class="card-title">Оплаты смены</span></div>
-        ${banks.map((b) => `
-          <div class="wf-row">
-            <span class="wf-name">${esc(b.name)} (${esc(fmtPct(b.share_pct))})</span>
-            <span class="wf-amt">${esc(fmtMoney(b.amount))}</span>
-          </div>`).join('')}
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${banks.map((b) => {
+            const vis = resolveBankVisual(b);
+            return `
+              <div class="bar-item">
+                <div class="bar-top">
+                  <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
+                  <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
+                <div class="bar-meta">
+                  <span>${b.refunds > 0 ? `Возвраты ${fmtMoney(b.refunds)}` : 'За смену'}</span>
+                  <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
       </div>` : ''}
 
     ${cashiers.length ? `

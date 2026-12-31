@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sp-director-pwa-v9';
+const CACHE_NAME = 'sp-director-pwa-v10';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.1.4',
-  './app.js?v=1.2.0',
+  './styles.css?v=1.1.5',
+  './app.js?v=1.2.1',
   './pin_lock.js?v=1.0.0',
   './manifest.json?v=2',
   './icon.png',
@@ -11,7 +11,11 @@ const STATIC_ASSETS = [
   './icon-512.png?v=2',
   './icon-maskable-192.png?v=2',
   './icon-maskable-512.png?v=2',
-  './apple-touch-icon.png?v=2'
+  './apple-touch-icon.png?v=2',
+  './img/banks/kaspi.png',
+  './img/banks/halyk.png',
+  './img/banks/bcc.png',
+  './img/banks/freedom.png'
 ];
 
 self.addEventListener('install', (event) => {

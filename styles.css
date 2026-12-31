@@ -806,12 +806,24 @@ html, body {
 /* Payment & progress bars */
 .bar-item { display: flex; flex-direction: column; gap: 5px; }
 .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.bar-name-wrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.bank-mini-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bank-mini-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bar-track { height: 7px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
-.bar-fill.kaspi { background: #ef4444; }
-.bar-fill.halyk { background: #10b981; }
-.bar-fill.cash { background: #0ea5e9; }
-.bar-fill.other { background: #8b5cf6; }
+.bar-fill.kaspi { background: #F14635; }
+.bar-fill.halyk { background: #01926F; }
+.bar-fill.cash { background: #E5A00D; }
+.bar-fill.other { background: #64748B; }
 .bar-meta { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
 
 /* Cashiers list with colored user SVG icons */
