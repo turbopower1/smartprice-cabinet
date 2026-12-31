@@ -67,6 +67,7 @@ const state = {
   customDateTo: '',
   selectedShiftDate: '',
   inspectDayDate: '',
+  savedShiftsExpanded: false,
   bootstrapInFlight: null,
   lastManualRefreshAt: 0,
 };
@@ -130,6 +131,13 @@ function fmtShortMoney(v) {
 function fmtPct(v) {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
   return `${Number(v).toFixed(1).replace('.', ',')}%`;
+}
+
+function fmtMetricChip(val, prefix = '') {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return '—';
+  const n = Number(val);
+  const cls = n > 0 ? 'is-pos' : (n < 0 ? 'is-neg' : 'is-zero');
+  return `<span class="metric-chip ${cls}">${esc(prefix + fmtPct(n))}</span>`;
 }
 
 function fmtInt(v) {
@@ -956,8 +964,11 @@ function renderCustomDateFinance(st, profitHidden) {
           return `<button type="button" class="spark-col ${isSel ? 'is-active' : ''}" style="height:${h}%" data-inspect-day="${esc(d.date)}" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></button>`;
         }).join('')}</div>
         <div class="spark-meta-row">
-          <span>${esc(fmtYmd(inspected.date))}: <strong>${esc(fmtMoney(inspected.revenue))}</strong></span>
-          <button type="button" class="link-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
+          <div class="spark-day-info">
+            <span class="spark-day-date">${esc(fmtYmd(inspected.date))}</span>
+            <span class="spark-day-val">${esc(fmtMoney(inspected.revenue))}</span>
+          </div>
+          <button type="button" class="spark-open-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
         </div>` : ''}
     </div>
 
@@ -970,8 +981,8 @@ function renderCustomDateFinance(st, profitHidden) {
         </div>
         <div class="kpi-box">
           <span class="kpi-lbl">Валовая прибыль</span>
-          <span class="kpi-val pos">${esc(fmtShortMoney(grossProfit))}</span>
-          <span class="kpi-sub">Маржа ${esc(fmtPct(grossMarginPct))}</span>
+          <span class="kpi-val ${grossProfit >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(grossProfit))}</span>
+          <span class="kpi-sub">Маржа ${fmtMetricChip(grossMarginPct)}</span>
         </div>
       </div>` : ''}
 
@@ -1022,8 +1033,11 @@ function renderFinanceTab(p, st) {
         return `<button type="button" class="spark-col ${isSel ? 'is-active' : ''}" style="height:${h}%" data-inspect-day="${esc(d.date)}" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></button>`;
       }).join('')}</div>
       <div class="spark-meta-row">
-        <span>${esc(fmtYmd(inspected.date))}: <strong>${esc(fmtMoney(inspected.revenue))}</strong></span>
-        <button type="button" class="link-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
+        <div class="spark-day-info">
+          <span class="spark-day-date">${esc(fmtYmd(inspected.date))}</span>
+          <span class="spark-day-val">${esc(fmtMoney(inspected.revenue))}</span>
+        </div>
+        <button type="button" class="spark-open-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
       </div>`
     : '';
 
@@ -1045,16 +1059,16 @@ function renderFinanceTab(p, st) {
         const prods = Array.isArray(c.top_products) ? c.top_products : [];
         return `
           <div class="cat-card">
-            <button type="button" class="cat-head" data-cat-toggle="${key}">
+            <button type="button" class="cat-head" ${prods.length ? `data-cat-toggle="${key}"` : 'style="cursor:default;"'}>
               <div style="min-width:0; flex:1;">
                 <div class="row-title">${esc(c.name)}</div>
-                <div class="row-sub">Выручка ${fmtShortMoney(c.revenue)}${!profitHidden && c.margin_pct !== null ? ` · маржа ${fmtPct(c.margin_pct)}` : ''}</div>
+                <div class="row-sub">Выручка ${fmtShortMoney(c.revenue)}${!profitHidden && c.margin_pct !== null ? ` · маржа <span class="txt-metric ${Number(c.margin_pct) > 0 ? 'is-pos' : (Number(c.margin_pct) < 0 ? 'is-neg' : '')}">${esc(fmtPct(c.margin_pct))}</span>` : ''}</div>
               </div>
               <div style="text-align:right; flex-shrink:0;">
-                <div class="row-money" style="color:${!profitHidden && c.profit !== null ? 'var(--accent)' : 'var(--text)'};">
+                <div class="row-money" style="color:${!profitHidden && c.profit !== null ? (Number(c.profit) >= 0 ? 'var(--accent)' : 'var(--danger)') : 'var(--text)'};">
                   ${!profitHidden && c.profit !== null ? fmtShortMoney(c.profit) : fmtShortMoney(c.revenue)}
                 </div>
-                <div class="row-pct">${open ? '▲ свернуть' : `▼ ТОП-${prods.length || 0}`}</div>
+                ${prods.length ? `<div class="row-pct">${open ? '▲ свернуть' : `▼ ТОП-${prods.length}`}</div>` : ''}
               </div>
             </button>
             ${open && prods.length ? `
@@ -1104,13 +1118,13 @@ function renderFinanceTab(p, st) {
       <div class="kpi-grid-2">
         <div class="kpi-box">
           <span class="kpi-lbl">Валовая прибыль</span>
-          <span class="kpi-val pos">${esc(fmtShortMoney(f.gross_profit))}</span>
-          <span class="kpi-sub">Маржа ${esc(fmtPct(f.gross_margin_pct))}</span>
+          <span class="kpi-val ${grossProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.gross_profit))}</span>
+          <span class="kpi-sub">Маржа ${fmtMetricChip(f.gross_margin_pct)}</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-lbl">Чистая прибыль</span>
-          <span class="kpi-val ${(Number(f.net_profit) || 0) >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.net_profit))}</span>
-          <span class="kpi-sub">Рентаб. ${esc(fmtPct(f.net_margin_pct))}</span>
+          <span class="kpi-val ${netProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.net_profit))}</span>
+          <span class="kpi-sub">Рентаб. ${fmtMetricChip(f.net_margin_pct)}</span>
         </div>
       </div>
 
@@ -1142,7 +1156,7 @@ function renderFinanceTab(p, st) {
               <span class="wf-op is-eq" aria-hidden="true">=</span>
               <div class="wf-step-info">
                 <div class="wf-step-title">Валовая прибыль</div>
-                <div class="wf-step-sub">Маржа ${esc(fmtPct(f.gross_margin_pct))}</div>
+                <div class="wf-step-sub">Маржа <span class="txt-metric ${Number(f.gross_margin_pct) > 0 ? 'is-pos' : (Number(f.gross_margin_pct) < 0 ? 'is-neg' : '')}">${esc(fmtPct(f.gross_margin_pct))}</span></div>
               </div>
             </div>
             <div class="wf-step-amt ${grossProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(grossProfitVal))}</div>
@@ -1172,7 +1186,7 @@ function renderFinanceTab(p, st) {
               <span class="wf-op is-eq" aria-hidden="true">=</span>
               <div class="wf-step-info">
                 <div class="wf-step-title">Чистая прибыль</div>
-                <div class="wf-step-sub">Рентабельность ${esc(fmtPct(f.net_margin_pct))}</div>
+                <div class="wf-step-sub">Рентабельность <span class="txt-metric ${Number(f.net_margin_pct) > 0 ? 'is-pos' : (Number(f.net_margin_pct) < 0 ? 'is-neg' : '')}">${esc(fmtPct(f.net_margin_pct))}</span></div>
               </div>
             </div>
             <div class="wf-step-amt ${netProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(netProfitVal))}</div>
@@ -1209,7 +1223,7 @@ function renderFinanceTab(p, st) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Закупки и продажи (в закупе)</span>
+        <span class="card-title">Закупки и продажи</span>
         <span class="pill ${bvs.status === 'overstock' ? 'warn' : 'ok'}">${bvs.status === 'overstock' ? 'Затоваривание' : (bvs.status === 'destock' ? 'Распродажа' : 'Баланс')}</span>
       </div>
       <div class="bar-top" style="font-size:12px;">
@@ -1373,8 +1387,8 @@ function renderShiftsTab(p, st) {
           </div>
           <div class="kpi-box">
             <span class="kpi-lbl">Расч. прибыль</span>
-            <span class="kpi-val pos">${esc(fmtShortMoney(estProfit))}</span>
-            <span class="kpi-sub">Маржа ~${esc(fmtPct(estMargin))}</span>
+            <span class="kpi-val ${estProfit >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(estProfit))}</span>
+            <span class="kpi-sub">Маржа ${fmtMetricChip(estMargin, '~')}</span>
           </div>
         </div>` : ''}
 
@@ -1392,13 +1406,17 @@ function renderShiftsTab(p, st) {
   const visibleSavedShifts = sData.savedShiftsList.filter((h) => Number(h.net_revenue) > 0 || Number(h.checks_count) > 0);
   const displaySavedList = visibleSavedShifts.length > 0 ? visibleSavedShifts : sData.savedShiftsList;
 
+  const savedOpen = Boolean(state.savedShiftsExpanded);
   const savedHtml = displaySavedList.length > 0 ? `
     <div class="card">
-      <div class="card-head">
+      <button type="button" class="collapse-head-btn" id="btnToggleSavedShifts" aria-expanded="${savedOpen ? 'true' : 'false'}">
         <span class="card-title">Сохранённые смены</span>
-        <span class="pill ok">${displaySavedList.length}</span>
-      </div>
-      <div>
+        <span class="collapse-head-right">
+          <span class="pill ok">${displaySavedList.length}</span>
+          <svg class="collapse-chevron ${savedOpen ? 'is-open' : ''}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </span>
+      </button>
+      ${savedOpen ? `<div>
         ${displaySavedList.map((h) => {
           const isCur = h.shift_date === selDate;
           return `
@@ -1413,7 +1431,7 @@ function renderShiftsTab(p, st) {
               </div>
             </button>`;
         }).join('')}
-      </div>
+      </div>` : ''}
     </div>` : '';
 
   return navBarHtml + bodyHtml + savedHtml;
@@ -1498,7 +1516,7 @@ function renderStockTab(p) {
         <span class="kpi-sub">Розница ${esc(fmtShortMoney(s.total_stock_value))}</span>
       </div>
       <div class="kpi-box">
-        <span class="kpi-lbl">Неликвиды (0 прод.)</span>
+        <span class="kpi-lbl">Неликвиды</span>
         <span class="kpi-val neg">${esc(fmtShortMoney(s.dead_stock_total_value))}</span>
         <span class="kpi-sub">${fmtInt(s.dead_stock_count)} позиций</span>
       </div>
@@ -1520,7 +1538,8 @@ function renderStockTab(p) {
             <div class="item-2line">
               <div class="item-2line-main">
                 <div class="item-2line-title">${esc(w.warehouse_name)}</div>
-                <div class="item-2line-sub">${w.shop_name ? `${esc(w.shop_name)} · ` : ''}${fmtInt(w.sku_count)} поз.${w.negative_sku_count > 0 ? ` · <span class="txt-neg">минусов ${fmtInt(w.negative_sku_count)}</span>` : ''}</div>
+                <div class="item-2line-sub">${w.shop_name ? `${esc(w.shop_name)} · ` : ''}${fmtInt(w.sku_count)} поз.</div>
+                ${w.negative_sku_count > 0 ? `<div class="item-2line-sub"><span class="txt-neg">Минусов: ${fmtInt(w.negative_sku_count)}</span></div>` : ''}
               </div>
               <div class="item-2line-right">
                 <span class="wf-amt pos">${esc(fmtShortMoney(w.retail_value))}</span>
@@ -1711,6 +1730,13 @@ function wireTabInteractions(payload, sharedP = null) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
   });
+  const toggleSavedBtn = $('btnToggleSavedShifts');
+  if (toggleSavedBtn) {
+    toggleSavedBtn.onclick = () => {
+      state.savedShiftsExpanded = !state.savedShiftsExpanded;
+      renderMain();
+    };
+  }
   const shiftPicker = $('shiftDatePicker');
   if (shiftPicker) {
     shiftPicker.onchange = () => {
