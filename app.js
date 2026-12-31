@@ -1469,9 +1469,18 @@ function renderErrorsTab(p) {
   const offset = dash * (1 - score / 100);
   const counts = e.counts || {};
   const items = Array.isArray(e.top_items) ? e.top_items : [];
-  const filtered = state.activeErrFilter === 'all' ? items : items.filter((x) => x.type === state.activeErrFilter);
-
   const chipKeys = ['all', 'selling_at_loss', 'zero_cost', 'price_anomaly', 'negative_stock', 'duplicate_barcode', 'no_barcode', 'zero_price'];
+
+  const totalMainCount = chipKeys.slice(1).reduce((acc, k) => acc + Number(counts[k] || 0), 0) || items.length;
+  const filteredRaw = state.activeErrFilter === 'all'
+    ? [...items].sort((a, b) => (Number(b.impact_kzt) || 0) - (Number(a.impact_kzt) || 0)).slice(0, 25)
+    : items.filter((x) => x.type === state.activeErrFilter);
+  const totalForActive = state.activeErrFilter === 'all'
+    ? totalMainCount
+    : (Number(counts[state.activeErrFilter] || 0) || filteredRaw.length);
+  const shownLabel = totalForActive > filteredRaw.length
+    ? `ТОП-${filteredRaw.length} из ${fmtInt(totalForActive)}`
+    : fmtInt(filteredRaw.length);
 
   return `
     <div class="card">
@@ -1500,23 +1509,23 @@ function renderErrorsTab(p) {
 
     <div class="chips-scroll">
       ${chipKeys.map((k) => {
-        const cnt = k === 'all' ? items.length : Number(counts[k] || 0);
+        const cnt = k === 'all' ? totalMainCount : Number(counts[k] || 0);
         return `<button type="button" class="chip-btn ${state.activeErrFilter === k ? 'active' : ''}" data-err-filter="${k}">${esc(ERROR_TYPE_LABELS[k] || k)} · ${fmtInt(cnt)}</button>`;
       }).join('')}
     </div>
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Приоритетные ошибки (тап — копировать)</span>
-        <span class="pill bad">${filtered.length}</span>
+        <span class="card-title">Приоритетные ошибки</span>
+        <span class="pill bad">${esc(shownLabel)}</span>
       </div>
-      ${filtered.length ? filtered.map((it) => `
+      ${filteredRaw.length ? filteredRaw.map((it) => `
         <div class="err-item" data-copy-name="${esc(it.name)}">
           <div class="err-item-top">
             <span class="err-name">${esc(it.name)}</span>
             ${it.impact_kzt > 0 ? `<span class="err-impact">${esc(fmtMoney(it.impact_kzt))}</span>` : ''}
           </div>
-          <div class="err-detail">${esc(ERROR_TYPE_LABELS[it.type] || it.type)} · ост. ${it.stock} ${esc(it.unit)} · ${esc(it.detail)}</div>
+          <div class="err-detail">${esc(ERROR_TYPE_LABELS[it.type] || it.type)} · ост. ${esc(fmtQty(it.stock))} ${esc(it.unit)}${it.detail ? ` · ${esc(it.detail)}` : ''}</div>
         </div>`).join('') : '<div class="empty-box" style="padding:12px 0;">Ошибок по этому фильтру не найдено.</div>'}
     </div>
   `;
