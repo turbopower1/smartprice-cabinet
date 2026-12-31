@@ -255,54 +255,77 @@ html, body {
 
 .splash-screen {
   background: transparent;
+  transition: opacity 0.24s ease;
 }
-.splash-wrap {
+.splash-screen.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+.splash-storefront {
   width: 100%;
-  max-width: 390px;
+  max-width: 388px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 0;
 }
 
-.splash-wordmark {
+/* Плоская архитектурная крыша-козырёк SMART PRICE */
+.splash-roof {
   width: 100%;
-  padding: 15px 16px 13px;
-  border-radius: 17px;
-  background: rgba(16, 185, 129, 0.10);
-  border: 1px solid rgba(16, 185, 129, 0.38);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  text-align: center;
   position: relative;
-  overflow: hidden;
+  padding: 15px 24px 20px;
+  text-align: center;
+  z-index: 2;
 }
-[data-theme="light"] .splash-wordmark {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(5, 150, 105, 0.30);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-}
-.splash-wordmark-shimmer {
+.splash-roof-svg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(16, 185, 129, 0.18) 50%, transparent 65%);
-  transform: translateX(-110%);
-  animation: spWmSweep 3.4s ease-in-out infinite;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.34));
 }
-[data-theme="light"] .splash-wordmark-shimmer {
-  background: linear-gradient(110deg, transparent 35%, rgba(5, 150, 105, 0.12) 50%, transparent 65%);
+[data-theme="light"] .splash-roof-svg {
+  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.09));
 }
-@keyframes spWmSweep {
-  0%, 25% { transform: translateX(-110%); }
-  75%, 100% { transform: translateX(110%); }
+.splash-roof-fill {
+  fill: rgba(14, 30, 25, 0.90);
+}
+[data-theme="light"] .splash-roof-fill {
+  fill: rgba(255, 255, 255, 0.94);
+}
+.splash-roof-stroke {
+  fill: none;
+  stroke: rgba(16, 185, 129, 0.55);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+[data-theme="light"] .splash-roof-stroke {
+  stroke: rgba(5, 150, 105, 0.38);
+}
+.splash-roof-eaves {
+  fill: rgba(16, 38, 31, 0.96);
+  stroke: rgba(16, 185, 129, 0.50);
+  stroke-width: 1.2;
+}
+[data-theme="light"] .splash-roof-eaves {
+  fill: #ffffff;
+  stroke: rgba(5, 150, 105, 0.36);
+}
+.splash-roof-accent {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+.splash-roof-content {
+  position: relative;
+  z-index: 1;
 }
 .splash-wordmark-title {
   font-weight: 900;
-  font-size: 25px;
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
+  font-size: 23px;
+  letter-spacing: 0.20em;
+  padding-left: 0.20em;
   line-height: 1.1;
   text-transform: uppercase;
   background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #ffffff 100%);
@@ -317,8 +340,8 @@ html, body {
   -webkit-text-fill-color: transparent;
 }
 .splash-wordmark-sub {
-  margin-top: 6px;
-  font-size: 10.5px;
+  margin-top: 4px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -326,19 +349,22 @@ html, body {
 }
 
 .splash-scene-box {
-  width: 100%;
-  border-radius: 17px;
-  border: 1px solid rgba(16, 185, 129, 0.24);
-  background: rgba(8, 16, 14, 0.62);
+  width: 93%;
+  margin-top: -3px;
+  border-radius: 0 0 18px 18px;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-top: none;
+  background: rgba(8, 16, 14, 0.66);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding: 12px 10px 8px;
+  padding: 14px 10px 10px;
   color: var(--text);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.30);
 }
 [data-theme="light"] .splash-scene-box {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.90);
   border-color: rgba(5, 150, 105, 0.26);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
   color: #0f1f1a;
 }
 .splash-scene-svg {
@@ -347,7 +373,7 @@ html, body {
   display: block;
 }
 
-/* Анимация пути товара (Газель -> Приёмка -> Полки -> Касса ₸) */
+/* Анимация пути товара (полный цикл 3.6s: Газель -> Приёмка -> Полки -> Касса ₸) */
 @keyframes spV1TruckMove {
   0%   { transform: translateX(-82px); opacity: 0; }
   10%  { opacity: 1; }
@@ -379,39 +405,39 @@ html, body {
 }
 @keyframes spV1Shelf1 {
   0%, 54%  { opacity: 0.18; transform: translateY(5px); }
-  62%, 90% { opacity: 1; transform: translateY(0); }
-  100%     { opacity: 0.18; }
+  62%, 92% { opacity: 1; transform: translateY(0); }
+  100%     { opacity: 1; }
 }
 @keyframes spV1Shelf2 {
   0%, 60%  { opacity: 0.18; transform: translateY(5px); }
-  68%, 90% { opacity: 1; transform: translateY(0); }
-  100%     { opacity: 0.18; }
+  68%, 92% { opacity: 1; transform: translateY(0); }
+  100%     { opacity: 1; }
 }
 @keyframes spV1ReceiptPop {
-  0%, 72%  { transform: translateY(10px); opacity: 0; }
-  80%, 93% { transform: translateY(0px); opacity: 1; }
-  100%     { transform: translateY(-4px); opacity: 0; }
+  0%, 70%  { transform: translateY(10px); opacity: 0; }
+  80%, 96% { transform: translateY(0px); opacity: 1; }
+  100%     { transform: translateY(0px); opacity: 1; }
 }
 @keyframes spV1CoinFloat {
-  0%, 76%  { transform: translateY(6px) scale(0.7); opacity: 0; }
-  84%      { transform: translateY(-6px) scale(1.05); opacity: 1; }
-  95%, 100%{ transform: translateY(-14px) scale(0.95); opacity: 0; }
+  0%, 74%  { transform: translateY(6px) scale(0.7); opacity: 0; }
+  84%, 96% { transform: translateY(-6px) scale(1.05); opacity: 1; }
+  100%     { transform: translateY(-10px) scale(1); opacity: 0.9; }
 }
 @keyframes spV1RoadDash {
   from { stroke-dashoffset: 0; }
   to   { stroke-dashoffset: -28; }
 }
 
-.sp-v1-truck { animation: spV1TruckMove 4.2s cubic-bezier(.32,.85,.42,1) infinite; }
-.sp-v1-body  { animation: spV1Bounce 0.32s ease-in-out infinite; }
-.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.55s linear infinite; }
-.sp-v1-box   { animation: spV1BoxFlow 4.2s ease-in-out infinite; }
-.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 4.2s ease-in-out infinite; }
-.sp-v1-sh1   { animation: spV1Shelf1 4.2s ease-out infinite; }
-.sp-v1-sh2   { animation: spV1Shelf2 4.2s ease-out infinite; }
-.sp-v1-rcpt  { animation: spV1ReceiptPop 4.2s ease-out infinite; }
-.sp-v1-coin  { animation: spV1CoinFloat 4.2s ease-out infinite; }
-.sp-v1-road  { animation: spV1RoadDash 0.65s linear infinite; }
+.sp-v1-truck { animation: spV1TruckMove 3.6s cubic-bezier(.32,.85,.42,1) infinite; }
+.sp-v1-body  { animation: spV1Bounce 0.30s ease-in-out infinite; }
+.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.50s linear infinite; }
+.sp-v1-box   { animation: spV1BoxFlow 3.6s ease-in-out infinite; }
+.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 3.6s ease-in-out infinite; }
+.sp-v1-sh1   { animation: spV1Shelf1 3.6s ease-out infinite; }
+.sp-v1-sh2   { animation: spV1Shelf2 3.6s ease-out infinite; }
+.sp-v1-rcpt  { animation: spV1ReceiptPop 3.6s ease-out infinite; }
+.sp-v1-coin  { animation: spV1CoinFloat 3.6s ease-out infinite; }
+.sp-v1-road  { animation: spV1RoadDash 0.60s linear infinite; }
 
 .spinner {
   width: 26px;
@@ -1481,13 +1507,51 @@ html, body {
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   cursor: pointer;
 }
-.err-item-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-.err-name { font-size: 13px; font-weight: 700; }
-.err-impact { font-family: var(--font-mono); font-size: 12.5px; font-weight: 800; color: var(--danger); white-space: nowrap; }
-.err-detail { font-size: 11.5px; color: var(--text-sec); }
+.err-item-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.err-name { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.3; word-break: break-word; }
+.err-impact { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--danger); white-space: nowrap; flex-shrink: 0; }
+.err-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.err-type-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  line-height: 1.3;
+  background: var(--surface);
+  color: var(--text-sec);
+}
+.err-type-tag.is-crit {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.err-type-tag.is-imp {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.err-stock-line {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.err-stock-line strong {
+  color: var(--text-sec);
+  font-weight: 700;
+}
+.err-stock-line strong.is-neg {
+  color: var(--danger);
+}
+.err-detail {
+  font-size: 11.5px;
+  color: var(--text-sec);
+  line-height: 1.4;
+}
 
 /* Mini daily sparkline bars */
 .spark-bars {

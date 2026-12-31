@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <script>(function(){window.__spBootAt=Date.now();try{if(localStorage.getItem('sp_dir_theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#f3f7f5');}}catch(e){}})();</script>
-  <link rel="stylesheet" href="./styles.css?v=1.2.4">
+  <link rel="stylesheet" href="./styles.css?v=1.2.5">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -148,13 +148,20 @@
       </div>
     </div>
 
-    <!-- Загрузка: полноширинный блок SMART PRICE + живая сцена пути товара -->
+    <!-- Загрузка: плоская крыша SMART PRICE + соединённая сцена пути товара -->
     <section id="viewSplash" class="center-screen splash-screen">
-      <div class="splash-wrap">
-        <div class="splash-wordmark">
-          <div class="splash-wordmark-shimmer" aria-hidden="true"></div>
-          <div class="splash-wordmark-title">SMART PRICE</div>
-          <div class="splash-wordmark-sub">Кабинет руководителя</div>
+      <div class="splash-storefront">
+        <div class="splash-roof">
+          <svg viewBox="0 0 360 80" preserveAspectRatio="none" class="splash-roof-svg" aria-hidden="true">
+            <path d="M28 4 H332 L356 64 H4 Z" class="splash-roof-fill"/>
+            <path d="M28 4 H332 L356 64 H4 Z" class="splash-roof-stroke"/>
+            <rect x="2" y="64" width="356" height="12" rx="4" class="splash-roof-eaves"/>
+            <rect x="18" y="68" width="324" height="3" rx="1.5" class="splash-roof-accent"/>
+          </svg>
+          <div class="splash-roof-content">
+            <div class="splash-wordmark-title">SMART PRICE</div>
+            <div class="splash-wordmark-sub">Кабинет руководителя</div>
+          </div>
         </div>
 
         <div class="splash-scene-box" aria-hidden="true">
@@ -639,6 +646,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.4.0"></script>
+  <script type="module" src="./app.js?v=1.4.1"></script>
 </body>
 </html>

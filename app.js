@@ -1461,6 +1461,21 @@ function renderShiftsTab(p, st) {
   return navBarHtml + bodyHtml + savedHtml;
 }
 
+function formatErrorDetailLine(it) {
+  let raw = String(it?.detail || '').trim();
+  if (!raw) return '';
+  // Для минусовых остатков detail часто полностью дублирует остаток и сумму из строк 1–2
+  if (it.type === 'negative_stock' && /^Остаток\s+-?[\d.,\s]+/i.test(raw)) {
+    return 'Пересчитать на ТСД и провести оприходование в 1С';
+  }
+  if (it.type === 'price_anomaly' && /^Огромная сумма остатка/i.test(raw)) {
+    return 'Огромная сумма остатка — проверьте кол-во или цену в 1С';
+  }
+  // Приводим английские запятые в суммах (9,824,260 -> 9 824 260) и точки в дробях к аккуратному виду
+  raw = raw.replace(/(\d),(?=\d{3}\b)/g, '$1 ').replace(/(\d)\.(\d{1,3})\b/g, '$1,$2');
+  return raw;
+}
+
 function renderErrorsTab(p) {
   const e = p.errors || {};
   const score = Math.max(0, Math.min(100, Math.round(Number(e.health_score) || 0)));
@@ -1519,14 +1534,23 @@ function renderErrorsTab(p) {
         <span class="card-title">Приоритетные ошибки</span>
         <span class="pill bad">${esc(shownLabel)}</span>
       </div>
-      ${filteredRaw.length ? filteredRaw.map((it) => `
-        <div class="err-item" data-copy-name="${esc(it.name)}">
-          <div class="err-item-top">
-            <span class="err-name">${esc(it.name)}</span>
-            ${it.impact_kzt > 0 ? `<span class="err-impact">${esc(fmtMoney(it.impact_kzt))}</span>` : ''}
-          </div>
-          <div class="err-detail">${esc(ERROR_TYPE_LABELS[it.type] || it.type)} · ост. ${esc(fmtQty(it.stock))} ${esc(it.unit)}${it.detail ? ` · ${esc(it.detail)}` : ''}</div>
-        </div>`).join('') : '<div class="empty-box" style="padding:12px 0;">Ошибок по этому фильтру не найдено.</div>'}
+      ${filteredRaw.length ? filteredRaw.map((it) => {
+        const detailLine = formatErrorDetailLine(it);
+        const isCrit = it.severity === 'critical';
+        const stockVal = Number(it.stock) || 0;
+        return `
+          <div class="err-item" data-copy-name="${esc(it.name)}">
+            <div class="err-item-top">
+              <span class="err-name">${esc(it.name)}</span>
+              ${it.impact_kzt > 0 ? `<span class="err-impact">${esc(fmtMoney(it.impact_kzt))}</span>` : ''}
+            </div>
+            <div class="err-meta-row">
+              <span class="err-type-tag ${isCrit ? 'is-crit' : 'is-imp'}">${esc(ERROR_TYPE_LABELS[it.type] || it.type)}</span>
+              <span class="err-stock-line">Остаток: <strong class="${stockVal < 0 ? 'is-neg' : ''}">${esc(fmtQty(stockVal))} ${esc(it.unit)}</strong></span>
+            </div>
+            ${detailLine ? `<div class="err-detail">${esc(detailLine)}</div>` : ''}
+          </div>`;
+      }).join('') : '<div class="empty-box" style="padding:12px 0;">Ошибок по этому фильтру не найдено.</div>'}
     </div>
   `;
 }
@@ -2358,11 +2382,22 @@ function bindEvents() {
 }
 
 // === СТАРТ ===
-const SPLASH_MIN_MS = 2300;
+// Полный цикл анимации пути товара (3.6 сек: Газель -> Сканер -> Полки -> Касса ₸) + мягкий переход
+const SPLASH_MIN_MS = 3700;
 function waitMinSplash() {
   const started = Number(window.__spBootAt) || Date.now();
   const left = Math.max(0, SPLASH_MIN_MS - (Date.now() - started));
   return left > 0 ? new Promise((r) => setTimeout(r, left)) : Promise.resolve();
+}
+
+async function finishSplashAndShow(viewName) {
+  const splash = $('viewSplash');
+  if (splash && !splash.classList.contains('hidden')) {
+    splash.classList.add('is-fading');
+    await new Promise((r) => setTimeout(r, 220));
+  }
+  showView(viewName);
+  if (splash) splash.classList.remove('is-fading');
 }
 
 async function init() {
@@ -2410,14 +2445,14 @@ async function init() {
         targetView = state.pendingBootView || (state.stores.length > 0 ? 'viewMain' : 'viewPair');
       }
       state.pendingBootView = null;
-      showView(targetView);
+      await finishSplashAndShow(targetView);
       if (targetView === 'viewMain' && pinCtrl && !hasPin(uid) && !wasPinPromptHandled(uid) && !pinCtrl.isActive()) {
         pinCtrl.promptOnboardingSetup();
       }
     }
   } else {
     await splashPromise;
-    showView('viewAuth');
+    await finishSplashAndShow('viewAuth');
   }
 }
 

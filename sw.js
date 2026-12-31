@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sp-director-pwa-v23';
+const CACHE_NAME = 'sp-director-pwa-v24';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.2.4',
-  './app.js?v=1.4.0',
+  './styles.css?v=1.2.5',
+  './app.js?v=1.4.1',
   './ai_summary.js?v=1.0.0',
   './pin_lock.js?v=1.0.1',
   './manifest.json?v=2',
