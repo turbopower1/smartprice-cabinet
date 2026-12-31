@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.1.6">
+  <link rel="stylesheet" href="./styles.css?v=1.1.7">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -274,6 +274,30 @@
           <button type="button" class="period-pill" data-period="14d">14 дн</button>
           <button type="button" class="period-pill active" data-period="30d">30 дн</button>
           <button type="button" class="period-pill" data-period="90d">3 мес</button>
+          <button type="button" class="period-pill" data-period="180d">6 мес</button>
+          <button type="button" class="period-pill period-cal-btn" id="btnCustomDateToggle" title="Выбрать даты (до 6 мес)" aria-label="Выбрать даты">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
+        </div>
+
+        <!-- Выбор произвольного диапазона дат по дневному кэшу (строго до 6 мес) -->
+        <div id="customDateBar" class="custom-date-bar hidden">
+          <div class="custom-date-inputs">
+            <label class="custom-date-field">
+              <span>С</span>
+              <input type="date" id="customDateFrom" class="date-inp">
+            </label>
+            <label class="custom-date-field">
+              <span>По</span>
+              <input type="date" id="customDateTo" class="date-inp">
+            </label>
+          </div>
+          <div class="custom-date-presets">
+            <button type="button" class="date-chip" data-date-preset="last_day">Последний день</button>
+            <button type="button" class="date-chip" data-date-preset="this_month">Этот месяц</button>
+            <button type="button" class="date-chip" data-date-preset="prev_month">Прошлый месяц</button>
+            <button type="button" class="date-chip is-reset" id="btnCustomDateClear">Сброс</button>
+          </div>
         </div>
       </header>
 
@@ -463,6 +487,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.2.2"></script>
+  <script type="module" src="./app.js?v=1.3.0"></script>
 </body>
 </html>

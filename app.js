@@ -62,6 +62,11 @@ const state = {
   deferredInstallPrompt: null,
   pinLockActiveOnBoot: false,
   pendingBootView: null,
+  customDateOpen: false,
+  customDateFrom: '',
+  customDateTo: '',
+  selectedShiftDate: '',
+  inspectDayDate: '',
 };
 
 let pinCtrl = null;
@@ -402,16 +407,16 @@ function userIconSvg(idx) {
 
 // Цвета и логотипы способов оплаты 1-в-1 как в SmartPrice HUB
 const HUB_BANK_SPECS = {
-  kaspi:    { label: 'Kaspi',        color: '#F14635', img: './img/banks/kaspi.png' },
-  halyk:    { label: 'Halyk Bank',   color: '#01926F', img: './img/banks/halyk.png' },
-  cash:     { label: 'Наличные',     color: '#E5A00D', svg: 'cash' },
-  bcc:      { label: 'БЦК',          color: '#D29E54', img: './img/banks/bcc.png' },
-  freedom:  { label: 'Freedom Bank', color: '#50AE3D', img: './img/banks/freedom.png' },
-  jusan:    { label: 'Jusan Bank',   color: '#F97316', svg: 'jusan' },
-  forte:    { label: 'ForteBank',    color: '#9333EA', svg: 'forte' },
-  bereke:   { label: 'Bereke Bank',  color: '#0284C7', svg: 'bereke' },
-  eurasian: { label: 'Евразийский',  color: '#0D9488', svg: 'card' },
-  bonus:    { label: 'Бонусы',       color: '#D97706', svg: 'card' },
+  kaspi:    { label: 'Kaspi',          color: '#F14635', img: './img/banks/kaspi.png' },
+  halyk:    { label: 'Halyk Bank',     color: '#18B87A', img: './img/banks/halyk.png' },
+  cash:     { label: 'Наличные',       color: '#0F766E', svg: 'cash' },
+  bcc:      { label: 'БЦК',            color: '#D29E54', img: './img/banks/bcc.png' },
+  freedom:  { label: 'Freedom Bank',   color: '#50AE3D', img: './img/banks/freedom.png' },
+  jusan:    { label: 'Jusan Bank',     color: '#F97316', svg: 'jusan' },
+  forte:    { label: 'ForteBank',      color: '#9333EA', svg: 'forte' },
+  bereke:   { label: 'Bereke Bank',    color: '#0284C7', svg: 'bereke' },
+  eurasian: { label: 'Евразийский',    color: '#0D9488', svg: 'card' },
+  bonus:    { label: 'Бонусы',         color: '#D97706', svg: 'card' },
   other:    { label: 'Безнал / Карты', color: '#64748B', svg: 'card' },
 };
 
@@ -435,13 +440,14 @@ function resolveBankVisual(b) {
   const spec = HUB_BANK_SPECS[key] || HUB_BANK_SPECS.other;
   const label = rawName || spec.label;
   const rawColor = String(b?.color || '').trim();
-  const color = /^#[0-9a-f]{3,8}$/i.test(rawColor) ? rawColor : spec.color;
+  const useSpecColor = key === 'cash' || key === 'halyk' || key === 'kaspi';
+  const color = useSpecColor ? spec.color : (/^#[0-9a-f]{3,8}$/i.test(rawColor) ? rawColor : spec.color);
 
   let iconHtml = '';
   if (spec.img) {
     iconHtml = `<span class="bank-mini-ico"><img src="${spec.img}" alt="${esc(label)}" loading="lazy"></span>`;
   } else if (spec.svg === 'cash') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#E5A00D"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#FEF08A"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F766E"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#99F6E4"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
   } else if (spec.svg === 'jusan') {
     iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F97316"/><circle cx="16" cy="13.5" r="4.2" fill="#FFFFFF"/><path d="M7.5 21.5c2.6-2.2 5.5-3.2 8.5-3.2s5.9 1 8.5 3.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span>`;
   } else if (spec.svg === 'forte') {
@@ -452,6 +458,145 @@ function resolveBankVisual(b) {
     iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="${color}"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><line x1="6.5" y1="14.2" x2="25.5" y2="14.2" stroke="#FFFFFF" stroke-width="2"/></svg></span>`;
   }
   return { key, label, color, iconHtml };
+}
+
+// === СБОР ДНЕВНОГО КЭША (ДО 6 МЕС) И СОХРАНЁННЫХ СМЕН ПО МАГАЗИНУ ===
+function getStoreDailySeries(st) {
+  const snaps = st?.snapshots || {};
+  const byDate = new Map();
+  // Идём от самого узкого к самому широкому, чтобы широкий (180d) дополнил историю, а свежий 30d обновил последние дни
+  for (const key of ['180d', '90d', '30d', '14d', '7d']) {
+    const arr = snaps[key]?.payload?.finance?.daily;
+    if (!Array.isArray(arr)) continue;
+    for (const d of arr) {
+      const dt = String(d?.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
+      byDate.set(dt, {
+        date: dt,
+        revenue: Number(d.revenue) || 0,
+        gross: Number(d.gross ?? d.revenue) || 0,
+        discounts: Number(d.discounts) || 0,
+        cogs: d.cogs !== null && d.cogs !== undefined ? Number(d.cogs) : null,
+        qty: Number(d.qty) || 0,
+        checks: Number(d.checks) || 0,
+      });
+    }
+  }
+  const list = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  // Жёсткий предел — не более 185 дней (6 мес)
+  return list.slice(-185);
+}
+
+function getStoreCostRatio(st) {
+  const snaps = st?.snapshots || {};
+  for (const key of ['30d', '90d', '180d', '14d', '7d']) {
+    const fin = snaps[key]?.payload?.finance;
+    if (fin && !fin.profit_hidden && fin.cost_of_goods !== null && fin.cost_of_goods !== undefined && Number(fin.net_revenue) > 0) {
+      const ratio = Number(fin.cost_of_goods) / Number(fin.net_revenue);
+      if (ratio > 0.05 && ratio < 1.2) return ratio;
+    }
+  }
+  return null;
+}
+
+function getStoreShiftsData(st) {
+  const snaps = st?.snapshots || {};
+  const fullByDate = new Map();
+  const histByDate = new Map();
+
+  for (const key of ['30d', '180d', '90d', '14d', '7d']) {
+    const sh = snaps[key]?.payload?.shifts;
+    if (!sh) continue;
+    if (Array.isArray(sh.items)) {
+      for (const it of sh.items) {
+        const dt = String(it?.shift_date || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && !fullByDate.has(dt)) {
+          fullByDate.set(dt, it);
+        }
+      }
+    }
+    if (sh.latest && sh.latest.shift_date) {
+      const dt = String(sh.latest.shift_date).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && !fullByDate.has(dt)) {
+        fullByDate.set(dt, sh.latest);
+      }
+    }
+    if (Array.isArray(sh.history)) {
+      for (const h of sh.history) {
+        const dt = String(h?.shift_date || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && !histByDate.has(dt)) {
+          histByDate.set(dt, h);
+        }
+      }
+    }
+  }
+
+  const dailyList = getStoreDailySeries(st);
+  const dailyByDate = new Map(dailyList.map((d) => [d.date, d]));
+
+  const dateSet = new Set([...fullByDate.keys(), ...dailyByDate.keys()]);
+  const allDatesDesc = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+  // Последняя непустая смена по умолчанию
+  let defaultDate = '';
+  for (const dt of allDatesDesc) {
+    const f = fullByDate.get(dt);
+    if (f && f.available && (Number(f.net_revenue) > 0 || Number(f.checks_count) > 0)) {
+      defaultDate = dt;
+      break;
+    }
+  }
+  if (!defaultDate) {
+    for (const dt of allDatesDesc) {
+      const d = dailyByDate.get(dt);
+      if (d && d.revenue > 0) {
+        defaultDate = dt;
+        break;
+      }
+    }
+  }
+  if (!defaultDate && allDatesDesc.length > 0) defaultDate = allDatesDesc[0];
+
+  const savedShiftsList = Array.from(fullByDate.values())
+    .sort((a, b) => String(b.shift_date || '').localeCompare(String(a.shift_date || '')));
+
+  return { fullByDate, dailyByDate, histByDate, allDatesDesc, defaultDate, savedShiftsList, dailyList };
+}
+
+function addDaysYmd(ymd, delta) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + delta));
+  return dt.toISOString().slice(0, 10);
+}
+
+function syncCustomDateControls(st) {
+  const bar = $('customDateBar');
+  const toggleBtn = $('btnCustomDateToggle');
+  const inpFrom = $('customDateFrom');
+  const inpTo = $('customDateTo');
+  if (!bar || !toggleBtn || !inpFrom || !inpTo) return;
+
+  const isCustomActive = Boolean(state.customDateFrom && state.customDateTo);
+  const daily = getStoreDailySeries(st);
+  const minD = daily.length ? daily[0].date : '';
+  const maxD = daily.length ? daily[daily.length - 1].date : '';
+
+  if (minD) {
+    inpFrom.min = minD;
+    inpTo.min = minD;
+  }
+  if (maxD) {
+    inpFrom.max = maxD;
+    inpTo.max = maxD;
+  }
+  if (state.customDateFrom) inpFrom.value = state.customDateFrom;
+  if (state.customDateTo) inpTo.value = state.customDateTo;
+
+  const showBar = state.customDateOpen && state.activeTab === 'finance';
+  bar.classList.toggle('hidden', !showBar);
+  toggleBtn.classList.toggle('active', isCustomActive || showBar);
+  toggleBtn.classList.toggle('dim', daily.length === 0);
 }
 
 // === РЕНДЕР ОСНОВНОГО КАБИНЕТА ===
@@ -467,11 +612,13 @@ function renderMain() {
   $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
 
   const snaps = st.snapshots || {};
-  document.querySelectorAll('#periodStrip .period-pill').forEach((btn) => {
+  const isCustomActive = Boolean(state.customDateFrom && state.customDateTo && state.activeTab === 'finance');
+  document.querySelectorAll('#periodStrip .period-pill[data-period]').forEach((btn) => {
     const p = btn.dataset.period;
-    btn.classList.toggle('active', p === state.activePeriod);
+    btn.classList.toggle('active', !isCustomActive && p === state.activePeriod);
     btn.classList.toggle('dim', !snaps[p]);
   });
+  syncCustomDateControls(st);
 
   const snapWrap = activeSnapshot();
   const payload = snapWrap?.payload || null;
@@ -500,7 +647,7 @@ function renderMain() {
   }
 
   if (state.activeTab === 'finance') box.innerHTML = renderFinanceTab(payload, st);
-  else if (state.activeTab === 'shifts') box.innerHTML = renderShiftsTab(payload);
+  else if (state.activeTab === 'shifts') box.innerHTML = renderShiftsTab(payload, st);
   else if (state.activeTab === 'errors') box.innerHTML = renderErrorsTab(payload);
   else if (state.activeTab === 'stock') box.innerHTML = renderStockTab(payload);
   else box.innerHTML = renderInsightsTab(payload);
@@ -508,17 +655,141 @@ function renderMain() {
   wireTabInteractions(payload);
 }
 
+function renderCustomDateFinance(st, profitHidden) {
+  const allDaily = getStoreDailySeries(st);
+  const from = state.customDateFrom;
+  const to = state.customDateTo;
+  const slice = allDaily.filter((d) => d.date >= from && d.date <= to);
+
+  if (slice.length === 0) {
+    return `
+      <div class="card empty-box">
+        <strong>Нет продаж за период ${esc(fmtYmd(from))} — ${esc(fmtYmd(to))}</strong><br>
+        Попробуйте выбрать другой диапазон в пределах доступного кэша (${allDaily.length ? `${esc(fmtYmd(allDaily[0].date))} — ${esc(fmtYmd(allDaily[allDaily.length - 1].date))}` : 'до 6 мес'}).
+      </div>`;
+  }
+
+  const netRev = slice.reduce((a, d) => a + d.revenue, 0);
+  const discounts = slice.reduce((a, d) => a + d.discounts, 0);
+  const qtyTotal = slice.reduce((a, d) => a + d.qty, 0);
+  const grossTotal = netRev + discounts;
+  const discPct = grossTotal > 0 ? (discounts / grossTotal) * 100 : 0;
+
+  const exactCogs = slice.reduce((a, d) => a + (Number(d.cogs) > 0 ? Number(d.cogs) : 0), 0);
+  const costRatio = getStoreCostRatio(st);
+  let cogs = null;
+  let cogsEstimated = false;
+  if (!profitHidden && netRev > 0) {
+    if (exactCogs > 0) {
+      cogs = exactCogs;
+    } else if (costRatio !== null) {
+      cogs = netRev * costRatio;
+      cogsEstimated = true;
+    }
+  }
+  const grossProfit = cogs !== null ? netRev - cogs : null;
+  const grossMarginPct = grossProfit !== null && netRev > 0 ? (grossProfit / netRev) * 100 : null;
+
+  // Сравнение с предыдущим отрезком такой же длительности (внутри кэша 6 мес)
+  const spanDays = Math.max(1, Math.round((new Date(to) - new Date(from)) / 86400000) + 1);
+  const prevTo = addDaysYmd(from, -1);
+  const prevFrom = addDaysYmd(prevTo, -(spanDays - 1));
+  const prevSlice = allDaily.filter((d) => d.date >= prevFrom && d.date <= prevTo);
+  const prevRev = prevSlice.reduce((a, d) => a + d.revenue, 0);
+  const deltaPct = prevSlice.length > 0 && prevRev > 0 ? ((netRev - prevRev) / prevRev) * 100 : null;
+
+  const bars = slice.slice(-60);
+  const maxBar = Math.max(1, ...bars.map((d) => d.revenue));
+  const inspected = slice.find((d) => d.date === state.inspectDayDate) || slice[slice.length - 1];
+  const avgPerDay = slice.length > 0 ? netRev / slice.length : 0;
+
+  const rangeTitle = from === to ? fmtYmd(from) : `${fmtYmd(from)} — ${fmtYmd(to)}`;
+  const daysRows = [...slice].reverse().slice(0, 31);
+
+  return `
+    <div class="card hero-card">
+      <div class="card-head">
+        <span class="card-title">Срез · ${esc(rangeTitle)}</span>
+        ${deltaPct !== null ? `<span class="pill ${deltaPct >= 0 ? 'ok' : 'bad'}">${deltaPct >= 0 ? '+' : ''}${esc(fmtPct(deltaPct))} к пред. ${spanDays} дн.</span>` : `<span class="pill ok">${slice.length} дн.</span>`}
+      </div>
+      <div class="hero-money">${esc(fmtMoney(netRev))}</div>
+      <div class="hero-sub">В среднем ${esc(fmtShortMoney(avgPerDay))}/день · продано ${fmtInt(qtyTotal)} ед.${discPct >= 0.1 ? ` · скидки ${esc(fmtPct(discPct))}` : ''}</div>
+      ${bars.length > 1 ? `
+        <div class="spark-bars" style="margin-top:8px;">${bars.map((d) => {
+          const h = Math.max(8, Math.round((d.revenue / maxBar) * 100));
+          const isSel = inspected && d.date === inspected.date;
+          return `<button type="button" class="spark-col ${isSel ? 'is-active' : ''}" style="height:${h}%" data-inspect-day="${esc(d.date)}" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></button>`;
+        }).join('')}</div>
+        <div class="spark-meta-row">
+          <span>${esc(fmtYmd(inspected.date))}: <strong>${esc(fmtMoney(inspected.revenue))}</strong></span>
+          <button type="button" class="link-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
+        </div>` : ''}
+    </div>
+
+    ${!profitHidden && grossProfit !== null ? `
+      <div class="kpi-grid-2">
+        <div class="kpi-box">
+          <span class="kpi-lbl">Себестоимость</span>
+          <span class="kpi-val">${esc(fmtShortMoney(cogs))}</span>
+          <span class="kpi-sub">${cogsEstimated ? 'По ценам каталога' : 'Прямая из 1С'}</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-lbl">Валовая прибыль</span>
+          <span class="kpi-val pos">${esc(fmtShortMoney(grossProfit))}</span>
+          <span class="kpi-sub">Маржа ${esc(fmtPct(grossMarginPct))}</span>
+        </div>
+      </div>` : ''}
+
+    <div class="cache-slice-note">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span>Мгновенный срез по дневному кэшу (до 6 мес, 0 нагрузки на 1С). Детализация по банкам, кассирам и категориям — в стандартных периодах (7 дн — 6 мес) и во вкладке «Смены».</span>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">По дням (${slice.length})</span>
+        <span class="pill">Клик — открыть смену</span>
+      </div>
+      <div>
+        ${daysRows.map((d) => `
+          <button type="button" class="shift-hist-btn" data-jump-shift="${esc(d.date)}">
+            <div class="store-comp-main">
+              <div class="store-comp-name">${esc(fmtYmd(d.date))}</div>
+              <div class="store-comp-meta">Продано ${fmtInt(d.qty)} ед.${d.discounts > 0 ? ` · скидки ${esc(fmtMoney(d.discounts))}` : ''}</div>
+            </div>
+            <div class="shift-hist-right">
+              <span class="wf-amt pos">${esc(fmtMoney(d.revenue))}</span>
+              <span class="shift-chevron">›</span>
+            </div>
+          </button>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
 function renderFinanceTab(p, st) {
   const f = p.finance || {};
   const profitHidden = Boolean(f.profit_hidden || !st.can_view_profit);
-  const daily = Array.isArray(f.daily) ? f.daily : [];
-  const maxDaily = Math.max(1, ...daily.map((d) => Number(d.revenue) || 0));
 
-  const sparkHtml = daily.length > 1
-    ? `<div class="spark-bars">${daily.map((d) => {
+  if (state.customDateFrom && state.customDateTo) {
+    return renderCustomDateFinance(st, profitHidden);
+  }
+
+  const daily = Array.isArray(f.daily) ? f.daily : [];
+  const sparkBars = daily.slice(-45);
+  const maxDaily = Math.max(1, ...sparkBars.map((d) => Number(d.revenue) || 0));
+  const inspected = sparkBars.find((d) => d.date === state.inspectDayDate) || sparkBars[sparkBars.length - 1];
+
+  const sparkHtml = sparkBars.length > 1
+    ? `<div class="spark-bars" style="margin-top:8px;">${sparkBars.map((d) => {
         const h = Math.max(8, Math.round(((Number(d.revenue) || 0) / maxDaily) * 100));
-        return `<div class="spark-col" style="height:${h}%" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></div>`;
-      }).join('')}</div>`
+        const isSel = inspected && d.date === inspected.date;
+        return `<button type="button" class="spark-col ${isSel ? 'is-active' : ''}" style="height:${h}%" data-inspect-day="${esc(d.date)}" title="${esc(fmtYmd(d.date))}: ${esc(fmtMoney(d.revenue))}"></button>`;
+      }).join('')}</div>
+      <div class="spark-meta-row">
+        <span>${esc(fmtYmd(inspected.date))}: <strong>${esc(fmtMoney(inspected.revenue))}</strong></span>
+        <button type="button" class="link-btn" data-jump-shift="${esc(inspected.date)}">Открыть день ›</button>
+      </div>`
     : '';
 
   const banks = Array.isArray(f.banks) ? f.banks : [];
@@ -689,11 +960,11 @@ function renderFinanceTab(p, st) {
   `;
 }
 
-function renderShiftsTab(p) {
-  const sh = p.shifts?.latest || null;
-  const hist = Array.isArray(p.shifts?.history) ? p.shifts.history : [];
+function renderShiftsTab(p, st) {
+  const sData = getStoreShiftsData(st);
+  const profitHidden = Boolean(p.finance?.profit_hidden || !st?.can_view_profit);
 
-  if (!sh || !sh.available) {
+  if (sData.allDatesDesc.length === 0) {
     return `
       <div class="card empty-box">
         <strong>Данных по сменам пока нет.</strong><br>
@@ -701,89 +972,171 @@ function renderShiftsTab(p) {
       </div>`;
   }
 
-  const banks = Array.isArray(sh.banks) ? sh.banks : [];
-  const cashiers = Array.isArray(sh.cashiers) ? sh.cashiers : [];
-  const topProds = Array.isArray(sh.top_products) ? sh.top_products : [];
+  let selDate = state.selectedShiftDate;
+  if (!selDate || (!sData.fullByDate.has(selDate) && !sData.dailyByDate.has(selDate))) {
+    selDate = sData.defaultDate;
+    state.selectedShiftDate = selDate;
+  }
 
-  return `
-    <div class="card hero-card">
-      <div class="card-head">
-        <span class="card-title">Смена за ${esc(fmtYmd(sh.shift_date))}</span>
-        ${sh.prev_week_delta_pct !== null ? `<span class="pill ${sh.prev_week_delta_pct >= 0 ? 'ok' : 'bad'}">${sh.prev_week_delta_pct >= 0 ? '+' : ''}${esc(fmtPct(sh.prev_week_delta_pct))} к прошл. нед.</span>` : ''}
-      </div>
-      <div class="hero-money">${esc(fmtMoney(sh.net_revenue))}</div>
-      <div class="hero-sub">${fmtInt(sh.checks_count)} чеков · ср. чек ${esc(fmtMoney(sh.avg_check))}</div>
-    </div>
+  const minDate = sData.allDatesDesc[sData.allDatesDesc.length - 1] || selDate;
+  const maxDate = sData.allDatesDesc[0] || selDate;
+  const curIdx = sData.allDatesDesc.indexOf(selDate);
+  const prevDate = curIdx >= 0 && curIdx < sData.allDatesDesc.length - 1 ? sData.allDatesDesc[curIdx + 1] : '';
+  const nextDate = curIdx > 0 ? sData.allDatesDesc[curIdx - 1] : '';
 
-    <div class="kpi-grid-2">
-      <div class="kpi-box">
-        <span class="kpi-lbl">Наличные</span>
-        <span class="kpi-val">${esc(fmtMoney(sh.cash_amount))}</span>
-        <span class="kpi-sub">${esc(fmtPct(100 - (Number(sh.non_cash_pct) || 0)))} смены</span>
-      </div>
-      <div class="kpi-box">
-        <span class="kpi-lbl">Безналичные</span>
-        <span class="kpi-val pos">${esc(fmtMoney(sh.non_cash_amount))}</span>
-        <span class="kpi-sub">${esc(fmtPct(sh.non_cash_pct))} смены</span>
-      </div>
-    </div>
+  const navBarHtml = `
+    <div class="shift-nav-bar">
+      <button type="button" class="shift-nav-btn" id="btnShiftPrev" ${prevDate ? `data-pick-shift-date="${esc(prevDate)}"` : 'disabled'} aria-label="Предыдущий день">‹</button>
+      <label class="shift-date-pill" title="Выбрать дату смены (до 6 мес)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>${esc(fmtYmd(selDate))}</span>
+        <input type="date" id="shiftDatePicker" class="shift-date-native" value="${esc(selDate)}" min="${esc(minDate)}" max="${esc(maxDate)}">
+      </label>
+      <button type="button" class="shift-nav-btn" id="btnShiftNext" ${nextDate ? `data-pick-shift-date="${esc(nextDate)}"` : 'disabled'} aria-label="Следующий день">›</button>
+    </div>`;
 
-    ${banks.length ? `
-      <div class="card">
-        <div class="card-head"><span class="card-title">Оплаты смены</span></div>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          ${banks.map((b) => {
-            const vis = resolveBankVisual(b);
-            return `
-              <div class="bar-item">
-                <div class="bar-top">
-                  <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
-                  <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
-                <div class="bar-meta">
-                  <span>${b.refunds > 0 ? `Возвраты ${fmtMoney(b.refunds)}` : 'За смену'}</span>
-                  <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
-                </div>
-              </div>`;
-          }).join('')}
+  const sh = sData.fullByDate.get(selDate) || null;
+  const dayRec = sData.dailyByDate.get(selDate) || null;
+  let bodyHtml = '';
+
+  if (sh && sh.available) {
+    const banks = Array.isArray(sh.banks) ? sh.banks : [];
+    const cashiers = Array.isArray(sh.cashiers) ? sh.cashiers : [];
+    const topProds = Array.isArray(sh.top_products) ? sh.top_products : [];
+    bodyHtml = `
+      <div class="card hero-card">
+        <div class="card-head">
+          <span class="card-title">Смена за ${esc(fmtYmd(sh.shift_date))}</span>
+          ${sh.prev_week_delta_pct !== null && sh.prev_week_delta_pct !== undefined ? `<span class="pill ${sh.prev_week_delta_pct >= 0 ? 'ok' : 'bad'}">${sh.prev_week_delta_pct >= 0 ? '+' : ''}${esc(fmtPct(sh.prev_week_delta_pct))} к прошл. нед.</span>` : '<span class="pill ok">Полный отчёт</span>'}
         </div>
-      </div>` : ''}
+        <div class="hero-money">${esc(fmtMoney(sh.net_revenue))}</div>
+        <div class="hero-sub">${fmtInt(sh.checks_count)} чеков · ср. чек ${esc(fmtMoney(sh.avg_check))}</div>
+      </div>
 
-    ${cashiers.length ? `
-      <div class="card">
-        <div class="card-head"><span class="card-title">Кассиры смены</span></div>
-        ${cashiers.map((c, idx) => `
-          <div class="row-item">
-            ${userIconSvg(idx)}
-            <div class="row-main">
-              <div class="row-title">${esc(c.name)}</div>
-              <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}</div>
-            </div>
-            <div class="row-right"><div class="row-money">${esc(fmtMoney(c.revenue))}</div></div>
-          </div>`).join('')}
-      </div>` : ''}
+      <div class="kpi-grid-2">
+        <div class="kpi-box">
+          <span class="kpi-lbl">Наличные</span>
+          <span class="kpi-val">${esc(fmtMoney(sh.cash_amount))}</span>
+          <span class="kpi-sub">${esc(fmtPct(100 - (Number(sh.non_cash_pct) || 0)))} смены</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-lbl">Безналичные</span>
+          <span class="kpi-val pos">${esc(fmtMoney(sh.non_cash_amount))}</span>
+          <span class="kpi-sub">${esc(fmtPct(sh.non_cash_pct))} смены</span>
+        </div>
+      </div>
 
-    ${topProds.length ? `
-      <div class="card">
-        <div class="card-head"><span class="card-title">ТОП товаров смены</span></div>
-        ${topProds.map((pr, i) => `
-          <div class="wf-row">
-            <span class="wf-name">${i + 1}. ${esc(pr.name)} <small style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</small></span>
-            <span class="wf-amt">${esc(fmtMoney(pr.revenue))}</span>
-          </div>`).join('')}
-      </div>` : ''}
+      ${banks.length ? `
+        <div class="card">
+          <div class="card-head"><span class="card-title">Оплаты смены</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${banks.map((b) => {
+              const vis = resolveBankVisual(b);
+              return `
+                <div class="bar-item">
+                  <div class="bar-top">
+                    <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
+                    <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
+                  <div class="bar-meta">
+                    <span>${b.refunds > 0 ? `Возвраты ${fmtMoney(b.refunds)}` : 'За смену'}</span>
+                    <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>` : ''}
 
-    ${hist.length > 1 ? `
-      <div class="card">
-        <div class="card-head"><span class="card-title">Последние смены</span></div>
-        ${hist.map((h) => `
-          <div class="wf-row">
-            <span class="wf-name">${esc(fmtYmd(h.shift_date))} · ${fmtInt(h.checks_count)} чек.</span>
-            <span class="wf-amt">${esc(fmtMoney(h.net_revenue))}</span>
-          </div>`).join('')}
-      </div>` : ''}
-  `;
+      ${cashiers.length ? `
+        <div class="card">
+          <div class="card-head"><span class="card-title">Кассиры смены</span></div>
+          ${cashiers.map((c, idx) => `
+            <div class="row-item">
+              ${userIconSvg(idx)}
+              <div class="row-main">
+                <div class="row-title">${esc(c.name)}</div>
+                <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}</div>
+              </div>
+              <div class="row-right"><div class="row-money">${esc(fmtMoney(c.revenue))}</div></div>
+            </div>`).join('')}
+        </div>` : ''}
+
+      ${topProds.length ? `
+        <div class="card">
+          <div class="card-head"><span class="card-title">ТОП товаров смены</span></div>
+          ${topProds.map((pr, i) => `
+            <div class="wf-row">
+              <span class="wf-name">${i + 1}. ${esc(pr.name)} <small style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</small></span>
+              <span class="wf-amt">${esc(fmtMoney(pr.revenue))}</span>
+            </div>`).join('')}
+        </div>` : ''}`;
+  } else if (dayRec) {
+    const prevWeekDay = sData.dailyByDate.get(addDaysYmd(selDate, -7));
+    const pwDelta = prevWeekDay && prevWeekDay.revenue > 0 ? ((dayRec.revenue - prevWeekDay.revenue) / prevWeekDay.revenue) * 100 : null;
+    const costRatio = getStoreCostRatio(st);
+    const estProfit = !profitHidden && costRatio !== null && dayRec.revenue > 0 ? dayRec.revenue * (1 - costRatio) : null;
+    const estMargin = estProfit !== null && dayRec.revenue > 0 ? (estProfit / dayRec.revenue) * 100 : null;
+    bodyHtml = `
+      <div class="card hero-card">
+        <div class="card-head">
+          <span class="card-title">Итог дня · ${esc(fmtYmd(selDate))}</span>
+          ${pwDelta !== null ? `<span class="pill ${pwDelta >= 0 ? 'ok' : 'bad'}">${pwDelta >= 0 ? '+' : ''}${esc(fmtPct(pwDelta))} к прошл. нед.</span>` : '<span class="pill">Из кэша 6 мес</span>'}
+        </div>
+        <div class="hero-money">${esc(fmtMoney(dayRec.revenue))}</div>
+        <div class="hero-sub">Продано ${fmtInt(dayRec.qty)} ед.${dayRec.discounts > 0 ? ` · скидки ${esc(fmtMoney(dayRec.discounts))}` : ''}</div>
+      </div>
+
+      ${estProfit !== null ? `
+        <div class="kpi-grid-2">
+          <div class="kpi-box">
+            <span class="kpi-lbl">Скидки за день</span>
+            <span class="kpi-val">${esc(fmtMoney(dayRec.discounts))}</span>
+            <span class="kpi-sub">По чекам ККМ</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-lbl">Расч. прибыль</span>
+            <span class="kpi-val pos">${esc(fmtShortMoney(estProfit))}</span>
+            <span class="kpi-sub">Маржа ~${esc(fmtPct(estMargin))}</span>
+          </div>
+        </div>` : ''}
+
+      <div class="cache-slice-note">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Показан дневной итог из 6-месячного кэша. Подробный отчёт смены (банки, кассиры и ТОП товаров) хранится по сменам, сформированным в Хабе.</span>
+      </div>`;
+  } else {
+    bodyHtml = `
+      <div class="card empty-box">
+        За <strong>${esc(fmtYmd(selDate))}</strong> данных о продажах нет. Выберите другую дату стрелками выше или из списка ниже.
+      </div>`;
+  }
+
+  const savedHtml = sData.savedShiftsList.length > 0 ? `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Сохранённые смены</span>
+        <span class="pill ok">${sData.savedShiftsList.length}</span>
+      </div>
+      <div>
+        ${sData.savedShiftsList.map((h) => {
+          const isCur = h.shift_date === selDate;
+          return `
+            <button type="button" class="shift-hist-btn ${isCur ? 'is-active' : ''}" data-pick-shift-date="${esc(h.shift_date)}">
+              <div class="store-comp-main">
+                <div class="store-comp-name">${esc(fmtYmd(h.shift_date))}</div>
+                <div class="store-comp-meta">${fmtInt(h.checks_count)} чек.${h.cashiers?.length ? ` · ${h.cashiers.length} касс.` : ''}</div>
+              </div>
+              <div class="shift-hist-right">
+                <span class="wf-amt ${Number(h.net_revenue) > 0 ? 'pos' : ''}">${esc(fmtMoney(h.net_revenue))}</span>
+                <span class="shift-chevron">›</span>
+              </div>
+            </button>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  return navBarHtml + bodyHtml + savedHtml;
 }
 
 function renderErrorsTab(p) {
@@ -1027,6 +1380,40 @@ function wireTabInteractions(payload) {
       renderMain();
     };
   });
+  document.querySelectorAll('[data-inspect-day]').forEach((btn) => {
+    btn.onclick = () => {
+      state.inspectDayDate = btn.dataset.inspectDay || '';
+      renderMain();
+    };
+  });
+  document.querySelectorAll('[data-jump-shift]').forEach((btn) => {
+    btn.onclick = () => {
+      const dt = btn.dataset.jumpShift || '';
+      if (!dt) return;
+      state.selectedShiftDate = dt;
+      state.activeTab = 'shifts';
+      renderMain();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+  });
+  document.querySelectorAll('[data-pick-shift-date]').forEach((btn) => {
+    btn.onclick = () => {
+      const dt = btn.dataset.pickShiftDate || '';
+      if (!dt) return;
+      state.selectedShiftDate = dt;
+      renderMain();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+  const shiftPicker = $('shiftDatePicker');
+  if (shiftPicker) {
+    shiftPicker.onchange = () => {
+      if (shiftPicker.value) {
+        state.selectedShiftDate = shiftPicker.value;
+        renderMain();
+      }
+    };
+  }
 }
 
 // === УПРАВЛЕНИЕ ДОСТУПОМ (ВЛАДЕЛЕЦ) ===
@@ -1275,7 +1662,7 @@ function bindEvents() {
     showToast(`Автоблокировка: ${getPinAutoLockLabel(sec).toLowerCase()}`);
   };
 
-  document.querySelectorAll('#periodStrip .period-pill').forEach((btn) => {
+  document.querySelectorAll('#periodStrip .period-pill[data-period]').forEach((btn) => {
     btn.onclick = () => {
       const p = btn.dataset.period;
       const st = activeStore();
@@ -1284,10 +1671,89 @@ function bindEvents() {
         return;
       }
       state.activePeriod = p;
+      state.customDateFrom = '';
+      state.customDateTo = '';
+      state.customDateOpen = false;
+      state.inspectDayDate = '';
       state.insightAnswer = '';
       renderMain();
     };
   });
+
+  const applyCustomDates = (fromRaw, toRaw) => {
+    const st = activeStore();
+    const daily = getStoreDailySeries(st);
+    if (daily.length === 0) {
+      showToast('Обновите снимок в Хабе, чтобы загрузить дневной кэш (до 6 мес)');
+      return;
+    }
+    const minD = daily[0].date;
+    const maxD = daily[daily.length - 1].date;
+    let f = String(fromRaw || minD).slice(0, 10);
+    let t = String(toRaw || maxD).slice(0, 10);
+    if (f < minD) f = minD;
+    if (t > maxD) t = maxD;
+    if (f > t) { const tmp = f; f = t; t = tmp; }
+    state.customDateFrom = f;
+    state.customDateTo = t;
+    state.inspectDayDate = '';
+    if (state.activeTab !== 'finance') state.activeTab = 'finance';
+    renderMain();
+  };
+
+  $('btnCustomDateToggle').onclick = () => {
+    const st = activeStore();
+    const daily = getStoreDailySeries(st);
+    if (daily.length === 0) {
+      showToast('Дневной кэш появится после обновления снимка в Хабе');
+      return;
+    }
+    state.customDateOpen = !state.customDateOpen;
+    if (state.customDateOpen && (!state.customDateFrom || !state.customDateTo)) {
+      const maxD = daily[daily.length - 1].date;
+      const minD = daily[0].date;
+      const weekAgo = addDaysYmd(maxD, -6);
+      state.customDateFrom = weekAgo < minD ? minD : weekAgo;
+      state.customDateTo = maxD;
+    }
+    if (state.customDateOpen && state.activeTab !== 'finance') state.activeTab = 'finance';
+    renderMain();
+  };
+
+  $('customDateFrom').onchange = () => applyCustomDates($('customDateFrom').value, $('customDateTo').value || $('customDateFrom').value);
+  $('customDateTo').onchange = () => applyCustomDates($('customDateFrom').value || $('customDateTo').value, $('customDateTo').value);
+
+  document.querySelectorAll('[data-date-preset]').forEach((btn) => {
+    btn.onclick = () => {
+      const st = activeStore();
+      const daily = getStoreDailySeries(st);
+      if (!daily.length) return;
+      const minD = daily[0].date;
+      const maxD = daily[daily.length - 1].date;
+      const preset = btn.dataset.datePreset;
+      if (preset === 'last_day') {
+        applyCustomDates(maxD, maxD);
+      } else if (preset === 'this_month') {
+        const mStart = maxD.slice(0, 8) + '01';
+        applyCustomDates(mStart < minD ? minD : mStart, maxD);
+      } else if (preset === 'prev_month') {
+        const [y, m] = maxD.split('-').map(Number);
+        const pmFirst = new Date(Date.UTC(y, m - 2, 1));
+        const pmLast = new Date(Date.UTC(y, m - 1, 0));
+        const pf = pmFirst.toISOString().slice(0, 10);
+        const pt = pmLast.toISOString().slice(0, 10);
+        applyCustomDates(pf < minD ? minD : pf, pt > maxD ? maxD : pt);
+      }
+    };
+  });
+
+  $('btnCustomDateClear').onclick = () => {
+    state.customDateFrom = '';
+    state.customDateTo = '';
+    state.customDateOpen = false;
+    state.inspectDayDate = '';
+    renderMain();
+  };
 
   document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
     btn.onclick = () => {
@@ -1315,6 +1781,11 @@ function bindEvents() {
         state.activeStoreIdx = Number(b.dataset.pickStore) || 0;
         state.expandedCats.clear();
         state.insightAnswer = '';
+        state.customDateFrom = '';
+        state.customDateTo = '';
+        state.customDateOpen = false;
+        state.selectedShiftDate = '';
+        state.inspectDayDate = '';
         $('modalStores').classList.add('hidden');
         renderMain();
       };
