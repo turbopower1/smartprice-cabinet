@@ -137,6 +137,20 @@ function fmtInt(v) {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
+function fmtQty(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '0';
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (Math.abs(abs - Math.round(abs)) < 0.005) {
+    return sign + Math.round(abs).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+  const fixed = abs.toFixed(2).replace(/\.?0+$/, '');
+  const [intPart, decPart] = fixed.split('.');
+  const intFmt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return decPart ? `${sign}${intFmt},${decPart}` : `${sign}${intFmt}`;
+}
+
 function fmtDateShort(iso) {
   if (!iso) return 'нет снимков';
   const d = new Date(iso);
@@ -536,13 +550,89 @@ function activeSnapshot() {
   return null;
 }
 
-function userIconSvg(idx) {
-  const [bg, fg] = CASHIER_COLORS[idx % CASHIER_COLORS.length];
+function getCashierPalette(idx, isAlert = false) {
+  if (isAlert) return ['rgba(244,63,94,0.18)', '#f43f5e'];
+  return CASHIER_COLORS[idx % CASHIER_COLORS.length];
+}
+
+function userIconSvg(idx, isAlert = false) {
+  const [bg, fg] = getCashierPalette(idx, isAlert);
   return `<span class="user-ico-badge" style="background:${bg};color:${fg};">
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>
     </svg>
   </span>`;
+}
+
+function renderBankFillBars(banks, isShift = false) {
+  const list = Array.isArray(banks) ? banks : [];
+  if (!list.length) return '';
+  const maxShare = Math.max(1, ...list.map((b) => Math.max(0, Number(b.share_pct) || 0)));
+  return `<div class="fill-bar-list">${list.map((b) => {
+    const vis = resolveBankVisual(b);
+    const share = Math.max(0, Number(b.share_pct) || 0);
+    const fillPct = Math.max(6, Math.min(92, (share / maxShare) * 86));
+    let meta = '';
+    if (isShift) {
+      meta = b.refunds > 0
+        ? `Возвраты ${fmtMoney(b.refunds)}`
+        : (vis.key === 'cash' ? 'Касса' : 'За смену');
+    } else {
+      meta = `${b.terminals_count ? `${b.terminals_count} терм.` : 'Касса'}${b.refunds > 0 ? ` · возвраты ${fmtMoney(b.refunds)}` : ''}`;
+    }
+    return `
+      <div class="fill-bar-row">
+        <div class="fill-bar-bg" style="width:${fillPct.toFixed(1)}%;background:${vis.color};"></div>
+        <div class="fill-bar-left">
+          ${vis.iconHtml}
+          <div class="fill-bar-main">
+            <div class="fill-bar-name">${esc(vis.label)}</div>
+            <div class="fill-bar-meta">${esc(meta)}</div>
+          </div>
+        </div>
+        <div class="fill-bar-right">
+          <div class="fill-bar-amt">${esc(fmtMoney(b.amount))}</div>
+          <div class="fill-bar-sub-right" style="color:${vis.color};">${esc(fmtPct(share))}</div>
+        </div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+function renderCashierFillBars(cashiers, showStatus = true) {
+  const list = Array.isArray(cashiers) ? cashiers : [];
+  if (!list.length) return '';
+  const totalRev = list.reduce((acc, c) => acc + Math.max(0, Number(c.revenue) || 0), 0);
+  const maxRev = Math.max(1, ...list.map((c) => Math.max(0, Number(c.revenue) || 0)));
+  return `<div class="fill-bar-list">${list.map((c, idx) => {
+    const isAlert = c.status === 'alert';
+    const [, fg] = getCashierPalette(idx, isAlert);
+    const rev = Math.max(0, Number(c.revenue) || 0);
+    const sharePct = totalRev > 0 ? (rev / totalRev) * 100 : 0;
+    const fillPct = Math.max(8, Math.min(92, (rev / maxRev) * 86));
+    const discHtml = Number(c.discount_pct) > 0
+      ? (isAlert
+          ? ` · <span style="color:var(--danger);font-weight:700;">скидки ${esc(fmtPct(c.discount_pct))}</span>`
+          : ` · скидки ${esc(fmtPct(c.discount_pct))}`)
+      : '';
+    return `
+      <div class="fill-bar-row ${isAlert ? 'is-alert' : ''}">
+        <div class="fill-bar-bg" style="width:${fillPct.toFixed(1)}%;background:${fg};"></div>
+        <div class="fill-bar-left">
+          ${userIconSvg(idx, isAlert)}
+          <div class="fill-bar-main">
+            <div class="fill-bar-name">${esc(c.name)}</div>
+            <div class="fill-bar-meta">${fmtInt(c.checks_count)} чек. · ср. ${esc(fmtMoney(c.avg_check))}${discHtml}</div>
+          </div>
+        </div>
+        <div class="fill-bar-right">
+          <div class="fill-bar-amt">${esc(fmtMoney(rev))}</div>
+          <div class="fill-bar-sub-right">
+            <span style="color:${fg};">${esc(fmtPct(sharePct))}</span>
+            ${showStatus ? `<span class="pill ${isAlert ? 'bad' : 'ok'}" style="padding:1px 6px;font-size:10px;">${isAlert ? 'Внимание' : 'Норма'}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('')}</div>`;
 }
 
 // Цвета и логотипы способов оплаты 1-в-1 как в SmartPrice HUB
@@ -587,15 +677,15 @@ function resolveBankVisual(b) {
   if (spec.img) {
     iconHtml = `<span class="bank-mini-ico"><img src="${spec.img}" alt="${esc(label)}" loading="lazy"></span>`;
   } else if (spec.svg === 'cash') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F766E"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#99F6E4"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F766E"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#99F6E4"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
   } else if (spec.svg === 'jusan') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F97316"/><circle cx="16" cy="13.5" r="4.2" fill="#FFFFFF"/><path d="M7.5 21.5c2.6-2.2 5.5-3.2 8.5-3.2s5.9 1 8.5 3.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F97316"/><circle cx="16" cy="13.5" r="4.2" fill="#FFFFFF"/><path d="M7.5 21.5c2.6-2.2 5.5-3.2 8.5-3.2s5.9 1 8.5 3.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span>`;
   } else if (spec.svg === 'forte') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#9333EA"/><rect x="14" y="7.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="14" y="18.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="7.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/><rect x="18.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#9333EA"/><rect x="14" y="7.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="14" y="18.5" width="4" height="6" rx="2" fill="#FFFFFF"/><rect x="7.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/><rect x="18.5" y="14" width="6" height="4" rx="2" fill="#FFFFFF"/></svg></span>`;
   } else if (spec.svg === 'bereke') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0284C7"/><circle cx="16" cy="16" r="6.5" stroke="#FFFFFF" stroke-width="2.2" fill="none"/><circle cx="16" cy="16" r="2.2" fill="#FFFFFF"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0284C7"/><circle cx="16" cy="16" r="6.5" stroke="#FFFFFF" stroke-width="2.2" fill="none"/><circle cx="16" cy="16" r="2.2" fill="#FFFFFF"/></svg></span>`;
   } else {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="8" fill="${color}"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><line x1="6.5" y1="14.2" x2="25.5" y2="14.2" stroke="#FFFFFF" stroke-width="2"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="${color}"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><line x1="6.5" y1="14.2" x2="25.5" y2="14.2" stroke="#FFFFFF" stroke-width="2"/></svg></span>`;
   }
   return { key, label, color, iconHtml };
 }
@@ -745,8 +835,10 @@ function renderMain() {
   if (!st) return;
 
   localStorage.setItem('sp_dir_store_id', st.store_id);
-  $('topStoreName').textContent = st.store_name || 'Магазин';
-  $('topStoreSync').textContent = st.last_sync_at ? `Снимок: ${fmtDateShort(st.last_sync_at)}` : 'Ожидает первый снимок Хаба';
+  const syncLabel = st.last_sync_at ? `Обновлено: ${fmtDateShort(st.last_sync_at)}` : 'Ожидает первый снимок Хаба';
+  $('topStoreSync').textContent = state.stores.length > 1
+    ? `${st.store_name || 'Магазин'} · ${fmtDateShort(st.last_sync_at)}`
+    : syncLabel;
   $('storeStatusDot').className = 'store-dot' + (st.ultra_active ? '' : ' warn');
   $('ultraExpiredBanner').classList.toggle('hidden', st.ultra_active);
   $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
@@ -937,37 +1029,12 @@ function renderFinanceTab(p, st) {
 
   const banks = Array.isArray(f.banks) ? f.banks : [];
   const banksHtml = banks.length
-    ? banks.map((b) => {
-        const vis = resolveBankVisual(b);
-        return `
-          <div class="bar-item">
-            <div class="bar-top">
-              <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
-              <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
-            <div class="bar-meta">
-              <span>${b.terminals_count ? `${b.terminals_count} терм.` : 'Касса'}${b.refunds > 0 ? ` · возвраты ${fmtMoney(b.refunds)}` : ''}</span>
-              <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
-            </div>
-          </div>`;
-      }).join('')
+    ? renderBankFillBars(banks, false)
     : '<div class="empty-box" style="padding:10px 0;">Нет разбивки по оплатам за выбранный период.</div>';
 
   const cashiers = Array.isArray(f.cashiers) ? f.cashiers : [];
   const cashiersHtml = cashiers.length
-    ? cashiers.map((c, idx) => `
-        <div class="row-item">
-          ${userIconSvg(idx)}
-          <div class="row-main">
-            <div class="row-title">${esc(c.name)}</div>
-            <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}${c.discount_pct > 0 ? ` · скидки ${fmtPct(c.discount_pct)}` : ''}</div>
-          </div>
-          <div class="row-right">
-            <div class="row-money">${esc(fmtMoney(c.revenue))}</div>
-            <div class="row-pct"><span class="pill ${c.status === 'alert' ? 'bad' : 'ok'}" style="padding:1px 6px;font-size:10px;">${c.status === 'alert' ? 'Внимание' : 'Норма'}</span></div>
-          </div>
-        </div>`).join('')
+    ? renderCashierFillBars(cashiers, true)
     : '<div class="empty-box" style="padding:10px 0;">Нет данных по кассирам за этот период.</div>';
 
   const cats = Array.isArray(f.categories) ? f.categories : [];
@@ -994,7 +1061,10 @@ function renderFinanceTab(p, st) {
               <div class="cat-body">
                 ${prods.map((pr) => `
                   <div class="cat-prod">
-                    <span class="cat-prod-name">${esc(pr.name)} <span style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</span></span>
+                    <div class="cat-prod-main">
+                      <div class="cat-prod-name">${esc(pr.name)}</div>
+                      <div class="cat-prod-sub">Продано: ${esc(fmtQty(pr.qty))} ${esc(pr.unit)}</div>
+                    </div>
                     <span class="cat-prod-val">${esc(fmtMoney(pr.revenue))}</span>
                   </div>`).join('')}
               </div>` : ''}
@@ -1005,6 +1075,14 @@ function renderFinanceTab(p, st) {
   const bvs = f.buy_sell || {};
   const totalBvs = Math.max(1, (Number(bvs.purchased) || 0) + (Number(bvs.sold_cost) || 0));
   const buyPct = Math.round(((Number(bvs.purchased) || 0) / totalBvs) * 100);
+
+  const netRevVal = Number(f.net_revenue) || 0;
+  const cogsVal = Math.max(0, Number(f.cost_of_goods) || 0);
+  const grossProfitVal = Number(f.gross_profit) || 0;
+  const lossesVal = Math.max(0, Number(f.losses_total) || 0);
+  const opexAllVal = Math.max(0, (Number(f.opex_total) || 0) + (Number(f.acquiring_commission) || 0));
+  const netProfitVal = Number(f.net_profit) || 0;
+  const cogsSharePct = netRevVal > 0 ? (cogsVal / netRevVal) * 100 : null;
 
   return `
     <div class="card hero-card">
@@ -1038,12 +1116,68 @@ function renderFinanceTab(p, st) {
 
       <div class="card">
         <div class="card-head"><span class="card-title">Воронка прибыли</span></div>
-        <div class="wf-row"><span class="wf-name">Чистая выручка</span><span class="wf-amt">${esc(fmtMoney(f.net_revenue))}</span></div>
-        <div class="wf-row"><span class="wf-name">− Себестоимость товара</span><span class="wf-amt neg">−${esc(fmtMoney(f.cost_of_goods))}</span></div>
-        <div class="wf-row"><span class="wf-name">= Валовая прибыль</span><span class="wf-amt pos">${esc(fmtMoney(f.gross_profit))}</span></div>
-        <div class="wf-row"><span class="wf-name">− Списания / потери</span><span class="wf-amt neg">−${esc(fmtMoney(f.losses_total))}</span></div>
-        <div class="wf-row"><span class="wf-name">− Аренда, ФОТ, эквайринг</span><span class="wf-amt neg">−${esc(fmtMoney((Number(f.opex_total) || 0) + (Number(f.acquiring_commission) || 0)))}</span></div>
-        <div class="wf-row"><span class="wf-name"><strong>= Чистая прибыль</strong></span><span class="wf-amt ${(Number(f.net_profit) || 0) >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(f.net_profit))}</span></div>
+        <div class="wf-steps">
+          <div class="wf-step">
+            <div class="wf-step-left">
+              <span class="wf-op is-start" aria-hidden="true"></span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Чистая выручка</div>
+                <div class="wf-step-sub">Итог продаж за ${p.meta?.days || 30} дн.</div>
+              </div>
+            </div>
+            <div class="wf-step-amt">${esc(fmtMoney(netRevVal))}</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-step-left">
+              <span class="wf-op is-minus" aria-hidden="true">−</span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Себестоимость товара</div>
+                <div class="wf-step-sub">${cogsSharePct !== null ? `${esc(fmtPct(cogsSharePct))} от выручки` : 'Закуп проданного'}</div>
+              </div>
+            </div>
+            <div class="wf-step-amt muted">${esc(fmtMoney(cogsVal))}</div>
+          </div>
+          <div class="wf-step is-subtotal">
+            <div class="wf-step-left">
+              <span class="wf-op is-eq" aria-hidden="true">=</span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Валовая прибыль</div>
+                <div class="wf-step-sub">Маржа ${esc(fmtPct(f.gross_margin_pct))}</div>
+              </div>
+            </div>
+            <div class="wf-step-amt ${grossProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(grossProfitVal))}</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-step-left">
+              <span class="wf-op is-minus" aria-hidden="true">−</span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Списания и потери</div>
+                <div class="wf-step-sub">Акты списания и ревизий</div>
+              </div>
+            </div>
+            <div class="wf-step-amt ${lossesVal > 0 ? 'muted' : 'zero'}">${esc(fmtMoney(lossesVal))}</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-step-left">
+              <span class="wf-op is-minus" aria-hidden="true">−</span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Аренда, ФОТ, эквайринг</div>
+                <div class="wf-step-sub">Постоянные расходы и банки</div>
+              </div>
+            </div>
+            <div class="wf-step-amt ${opexAllVal > 0 ? 'muted' : 'zero'}">${esc(fmtMoney(opexAllVal))}</div>
+          </div>
+          <div class="wf-step is-net ${netProfitVal < 0 ? 'is-loss' : ''}">
+            <div class="wf-step-left">
+              <span class="wf-op is-eq" aria-hidden="true">=</span>
+              <div class="wf-step-info">
+                <div class="wf-step-title">Чистая прибыль</div>
+                <div class="wf-step-sub">Рентабельность ${esc(fmtPct(f.net_margin_pct))}</div>
+              </div>
+            </div>
+            <div class="wf-step-amt ${netProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtMoney(netProfitVal))}</div>
+          </div>
+        </div>
       </div>
     `}
 
@@ -1186,47 +1320,33 @@ function renderShiftsTab(p, st) {
       ${banks.length ? `
         <div class="card">
           <div class="card-head"><span class="card-title">Оплаты смены</span></div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            ${banks.map((b) => {
-              const vis = resolveBankVisual(b);
-              return `
-                <div class="bar-item">
-                  <div class="bar-top">
-                    <span class="bar-name-wrap">${vis.iconHtml}<span>${esc(vis.label)}</span></span>
-                    <span style="font-family:var(--font-mono);">${esc(fmtMoney(b.amount))}</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(3, Number(b.share_pct) || 0))}%; background:${vis.color};"></div></div>
-                  <div class="bar-meta">
-                    <span>${b.refunds > 0 ? `Возвраты ${fmtMoney(b.refunds)}` : 'За смену'}</span>
-                    <span style="color:${vis.color}; font-weight:700;">${esc(fmtPct(b.share_pct))}</span>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
+          ${renderBankFillBars(banks, true)}
         </div>` : ''}
 
       ${cashiers.length ? `
         <div class="card">
-          <div class="card-head"><span class="card-title">Кассиры смены</span></div>
-          ${cashiers.map((c, idx) => `
-            <div class="row-item">
-              ${userIconSvg(idx)}
-              <div class="row-main">
-                <div class="row-title">${esc(c.name)}</div>
-                <div class="row-sub">${fmtInt(c.checks_count)} чек. · ср. ${fmtMoney(c.avg_check)}</div>
-              </div>
-              <div class="row-right"><div class="row-money">${esc(fmtMoney(c.revenue))}</div></div>
-            </div>`).join('')}
+          <div class="card-head">
+            <span class="card-title">Кассиры смены</span>
+            <span class="pill">${cashiers.length}</span>
+          </div>
+          ${renderCashierFillBars(cashiers, false)}
         </div>` : ''}
 
       ${topProds.length ? `
         <div class="card">
           <div class="card-head"><span class="card-title">ТОП товаров смены</span></div>
-          ${topProds.map((pr, i) => `
-            <div class="wf-row">
-              <span class="wf-name">${i + 1}. ${esc(pr.name)} <small style="color:var(--text-muted);">(${pr.qty} ${esc(pr.unit)})</small></span>
-              <span class="wf-amt">${esc(fmtMoney(pr.revenue))}</span>
-            </div>`).join('')}
+          <div>
+            ${topProds.map((pr, i) => `
+              <div class="item-2line">
+                <div class="item-2line-main">
+                  <div class="item-2line-title">${i + 1}. ${esc(pr.name)}</div>
+                  <div class="item-2line-sub">Продано: <span class="txt-strong">${esc(fmtQty(pr.qty))} ${esc(pr.unit)}</span></div>
+                </div>
+                <div class="item-2line-right">
+                  <span class="wf-amt">${esc(fmtMoney(pr.revenue))}</span>
+                </div>
+              </div>`).join('')}
+          </div>
         </div>` : ''}`;
   } else if (dayRec) {
     const prevWeekDay = sData.dailyByDate.get(addDaysYmd(selDate, -7));
@@ -1395,14 +1515,19 @@ function renderStockTab(p) {
           <span class="card-title">Оценка остатков по складам</span>
           <span class="pill ok">${s.warehouses_stock.length} скл.</span>
         </div>
-        ${s.warehouses_stock.map((w) => `
-          <div class="wf-row">
-            <span class="wf-name">${esc(w.warehouse_name)}${w.shop_name ? ` <small style="color:var(--text-muted);">(${esc(w.shop_name)})</small>` : ''}<div style="font-size:11px; color:var(--text-muted);">${fmtInt(w.sku_count)} поз.${w.negative_sku_count > 0 ? ` · минусов ${fmtInt(w.negative_sku_count)}` : ''}</div></span>
-            <span class="wf-amt" style="text-align:right;">
-              <div style="color:var(--accent);">${esc(fmtShortMoney(w.retail_value))}</div>
-              ${w.buy_value > 0 ? `<div style="font-size:11px; color:var(--text-muted);">закуп ${esc(fmtShortMoney(w.buy_value))}</div>` : ''}
-            </span>
-          </div>`).join('')}
+        <div>
+          ${s.warehouses_stock.map((w) => `
+            <div class="item-2line">
+              <div class="item-2line-main">
+                <div class="item-2line-title">${esc(w.warehouse_name)}</div>
+                <div class="item-2line-sub">${w.shop_name ? `${esc(w.shop_name)} · ` : ''}${fmtInt(w.sku_count)} поз.${w.negative_sku_count > 0 ? ` · <span class="txt-neg">минусов ${fmtInt(w.negative_sku_count)}</span>` : ''}</div>
+              </div>
+              <div class="item-2line-right">
+                <span class="wf-amt pos">${esc(fmtShortMoney(w.retail_value))}</span>
+                ${w.buy_value > 0 ? `<span class="item-2line-sub">закуп ${esc(fmtShortMoney(w.buy_value))}</span>` : ''}
+              </div>
+            </div>`).join('')}
+        </div>
       </div>` : ''}
 
     <div class="card">
@@ -1410,11 +1535,26 @@ function renderStockTab(p) {
         <span class="card-title">Срочно заканчиваются хиты</span>
         <span class="pill warn">${lowHot.length}</span>
       </div>
-      ${lowHot.length ? lowHot.map((it) => `
-        <div class="wf-row">
-          <span class="wf-name">${esc(it.name)} <small style="color:var(--text-muted);">(${it.stock} ${esc(it.unit)})</small></span>
-          <span class="wf-amt neg">≈ ${it.days_left} дн.</span>
-        </div>`).join('') : '<div class="empty-box" style="padding:10px 0;">По всем хитам продаж запас в норме.</div>'}
+      ${lowHot.length ? `<div>${lowHot.map((it) => {
+        const stockVal = Number(it.stock) || 0;
+        const daysVal = Number(it.days_left);
+        let rightBadge = '';
+        if (stockVal < 0) {
+          rightBadge = '<span class="pill bad">В минусе</span>';
+        } else if (stockVal === 0 || !Number.isFinite(daysVal) || daysVal <= 0) {
+          rightBadge = '<span class="pill bad">0 дн.</span>';
+        } else {
+          rightBadge = `<span class="wf-amt ${daysVal <= 3 ? 'neg' : ''}">≈ ${esc(fmtQty(daysVal))} дн.</span>`;
+        }
+        return `
+          <div class="item-2line">
+            <div class="item-2line-main">
+              <div class="item-2line-title">${esc(it.name)}</div>
+              <div class="item-2line-sub">Остаток: <span class="${stockVal <= 0 ? 'txt-neg' : 'txt-strong'}">${esc(fmtQty(stockVal))} ${esc(it.unit)}</span></div>
+            </div>
+            <div class="item-2line-right">${rightBadge}</div>
+          </div>`;
+      }).join('')}</div>` : '<div class="empty-box" style="padding:10px 0;">По всем хитам продаж запас в норме.</div>'}
     </div>
 
     <div class="card">
@@ -1422,11 +1562,16 @@ function renderStockTab(p) {
         <span class="card-title">ТОП замороженных неликвидов</span>
         <span class="pill bad">${deadTop.length}</span>
       </div>
-      ${deadTop.length ? deadTop.map((it) => `
-        <div class="wf-row">
-          <span class="wf-name">${esc(it.name)} <small style="color:var(--text-muted);">(${it.stock} ${esc(it.unit)})</small></span>
-          <span class="wf-amt neg">${esc(fmtMoney(it.frozen_value))}</span>
-        </div>`).join('') : '<div class="empty-box" style="padding:10px 0;">Неликвиды не зафиксированы.</div>'}
+      ${deadTop.length ? `<div>${deadTop.map((it) => `
+        <div class="item-2line">
+          <div class="item-2line-main">
+            <div class="item-2line-title">${esc(it.name)}</div>
+            <div class="item-2line-sub">Остаток: <span class="txt-strong">${esc(fmtQty(it.stock))} ${esc(it.unit)}</span></div>
+          </div>
+          <div class="item-2line-right">
+            <span class="wf-amt neg">${esc(fmtMoney(it.frozen_value))}</span>
+          </div>
+        </div>`).join('')}</div>` : '<div class="empty-box" style="padding:10px 0;">Неликвиды не зафиксированы.</div>'}
     </div>
 
     <div class="card">
@@ -1938,7 +2083,7 @@ function bindEvents() {
     bootstrapCabinet(false);
   };
 
-  $('btnStorePicker').onclick = () => {
+  $('btnOpenSettings').onclick = () => {
     const wrap = $('storesListWrap');
     wrap.innerHTML = state.stores.map((s, idx) => `
       <button type="button" class="store-opt ${idx === state.activeStoreIdx ? 'active' : ''}" data-pick-store="${idx}">
@@ -1976,7 +2121,10 @@ function bindEvents() {
     showView('viewPair');
   };
 
-  $('btnManageAccess').onclick = openAccessModal;
+  $('btnManageAccess').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    openAccessModal();
+  };
   $('btnCloseAccess').onclick = () => $('modalAccess').classList.add('hidden');
 
   $('formInviteMember').onsubmit = async (ev) => {

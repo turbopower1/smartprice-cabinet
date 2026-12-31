@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.1.7">
+  <link rel="stylesheet" href="./styles.css?v=1.1.8">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -254,18 +254,20 @@
       <!-- Верхняя закреплённая шапка -->
       <header class="topbar">
         <div class="topbar-row">
-          <button type="button" class="store-picker" id="btnStorePicker" aria-label="Выбрать магазин">
-            <span class="store-dot" id="storeStatusDot"></span>
-            <span class="store-picker-text">
-              <span class="store-name" id="topStoreName">Магазин</span>
-              <span class="store-meta" id="topStoreSync">Обновляется...</span>
-            </span>
-            <span class="chevron">▾</span>
-          </button>
+          <div class="brand-header" id="topBrandHeader">
+            <img src="./icon.png" alt="Smart Price" class="brand-header-logo">
+            <div class="brand-header-text">
+              <div class="brand-header-title-row">
+                <span class="brand-header-name">Smart Price</span>
+                <span class="store-dot" id="storeStatusDot"></span>
+              </div>
+              <span class="brand-header-meta" id="topStoreSync">Обновляется...</span>
+            </div>
+          </div>
           <div class="topbar-actions">
-            <button type="button" class="icon-pill hidden" id="btnManageAccess" title="Управление доступами" aria-label="Управление доступами"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
             <button type="button" class="icon-pill" id="btnRefreshData" title="Обновить данные" aria-label="Обновить данные"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
             <button type="button" class="icon-pill" id="btnMainTheme" title="Сменить тему" aria-label="Сменить тему"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+            <button type="button" class="icon-pill" id="btnOpenSettings" title="Настройки и выбор базы" aria-label="Настройки"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
           </div>
         </div>
 
@@ -344,16 +346,31 @@
       </nav>
     </section>
 
-    <!-- Модалка: выбор магазина + аккаунт -->
+    <!-- Модалка: настройки, выбор базы, доступы, ПИН-код и аккаунт -->
     <div id="modalStores" class="sheet-overlay hidden">
       <div class="sheet-card">
         <div class="sheet-head">
-          <span>Мои магазины</span>
+          <span>Настройки</span>
           <button type="button" class="icon-mini" id="btnCloseStores" aria-label="Закрыть">✕</button>
         </div>
+        <div class="settings-section-lbl">Магазин / база 1С</div>
         <div id="storesListWrap" class="sheet-list"></div>
         <div class="sheet-actions">
           <button type="button" class="btn-primary" id="btnAddStoreOpen">+ Подключить магазин</button>
+
+          <!-- Управление доступом (СТРОГО владелец) -->
+          <button type="button" class="settings-row-btn hidden" id="btnManageAccess">
+            <span class="settings-row-left">
+              <span class="settings-row-ico">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <span style="min-width:0;">
+                <span class="settings-row-title" style="display:block;">Доступ сотрудников</span>
+                <span class="settings-row-sub" style="display:block;">Управляющие и партнёры магазина</span>
+              </span>
+            </span>
+            <span class="shift-chevron">›</span>
+          </button>
 
           <!-- Настройка защиты по ПИН-коду -->
           <div class="pin-settings-card" id="pinSettingsCard">
@@ -487,6 +504,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.3.3"></script>
+  <script type="module" src="./app.js?v=1.3.4"></script>
 </body>
 </html>
