@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.2.0">
+  <script>(function(){try{if(localStorage.getItem('sp_dir_theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#ffffff');}}catch(e){}})();</script>
+  <link rel="stylesheet" href="./styles.css?v=1.2.1">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -147,14 +148,103 @@
       </div>
     </div>
 
-    <!-- Загрузка -->
-    <section id="viewSplash" class="center-screen">
-      <div class="brand-logo-wrap">
-        <img src="./icon.png" alt="Smart Price" class="brand-logo-img">
+    <!-- Загрузка: полноширинный блок SMART PRICE + живая сцена пути товара -->
+    <section id="viewSplash" class="center-screen splash-screen">
+      <div class="splash-wrap">
+        <div class="splash-wordmark">
+          <div class="splash-wordmark-shimmer" aria-hidden="true"></div>
+          <div class="splash-wordmark-title">SMART PRICE</div>
+          <div class="splash-wordmark-sub">Кабинет руководителя</div>
+        </div>
+
+        <div class="splash-scene-box" aria-hidden="true">
+          <svg viewBox="0 0 310 102" class="splash-scene-svg" fill="none">
+            <!-- Дорога и пол магазина -->
+            <line x1="6" y1="84" x2="304" y2="84" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.5"/>
+            <line x1="6" y1="89" x2="108" y2="89" stroke="var(--accent)" stroke-opacity="0.48" stroke-width="1.5" stroke-dasharray="7 7" class="sp-v1-road"/>
+
+            <!-- 1. ГРУЗОВАЯ ГАЗЕЛЬ -->
+            <g class="sp-v1-truck">
+              <g class="sp-v1-body">
+                <rect x="10" y="34" width="54" height="36" rx="4" fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-width="1.8"/>
+                <text x="37" y="55" text-anchor="middle" fill="var(--accent)" font-size="12" font-weight="800" font-family="monospace">SP</text>
+                <path d="M64 44 H80 L88 55 V70 H64 Z" fill="var(--accent)" fill-opacity="0.22" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M68 48 H78 L83 55 H68 Z" fill="currentColor" fill-opacity="0.18"/>
+                <circle cx="88" cy="63" r="1.8" fill="var(--accent)"/>
+                <path d="M90 61 L104 56 V70 L90 65 Z" fill="var(--accent)" fill-opacity="0.18"/>
+              </g>
+              <g class="sp-v1-wheel">
+                <circle cx="25" cy="75" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+                <line x1="25" y1="70" x2="25" y2="80" stroke="var(--accent)" stroke-width="1.3"/>
+                <line x1="20" y1="75" x2="30" y2="75" stroke="var(--accent)" stroke-width="1.3"/>
+              </g>
+              <g class="sp-v1-wheel">
+                <circle cx="76" cy="75" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+                <line x1="76" y1="70" x2="76" y2="80" stroke="var(--accent)" stroke-width="1.3"/>
+                <line x1="71" y1="75" x2="81" y2="75" stroke="var(--accent)" stroke-width="1.3"/>
+              </g>
+            </g>
+
+            <!-- 2. РАМКА ПРИЁМКИ И СКАНЕР ТСД -->
+            <g>
+              <path d="M126 83 V32 H158 V83" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.6" stroke-dasharray="3 3"/>
+              <rect x="134" y="25" width="16" height="7" rx="2" fill="var(--accent)" fill-opacity="0.25" stroke="var(--accent)" stroke-width="1.4"/>
+              <path d="M142 32 L129 74 H155 Z" fill="#f43f5e" fill-opacity="0.20" class="sp-v1-laser"/>
+              <line x1="131" y1="68" x2="153" y2="68" stroke="#f43f5e" stroke-width="1.6" class="sp-v1-laser"/>
+            </g>
+
+            <!-- Движущаяся коробка разгрузки/приёмки -->
+            <g class="sp-v1-box">
+              <rect x="0" y="64" width="17" height="16" rx="2.5" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="1.6"/>
+              <line x1="4" y1="69" x2="13" y2="69" stroke="#f59e0b" stroke-width="1.3"/>
+            </g>
+
+            <!-- 3. СТЕЛЛАЖ / ПОЛКИ МАГАЗИНА -->
+            <g>
+              <rect x="184" y="26" width="52" height="58" rx="4" stroke="currentColor" stroke-opacity="0.30" stroke-width="1.6"/>
+              <line x1="184" y1="45" x2="236" y2="45" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.4"/>
+              <line x1="184" y1="64" x2="236" y2="64" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.4"/>
+              <g class="sp-v1-sh1">
+                <rect x="190" y="33" width="9" height="11" rx="1.5" fill="#10b981" fill-opacity="0.72"/>
+                <rect x="203" y="31" width="10" height="13" rx="1.5" fill="#0ea5e9" fill-opacity="0.68"/>
+                <rect x="217" y="34" width="12" height="10" rx="1.5" fill="#10b981" fill-opacity="0.50"/>
+              </g>
+              <g class="sp-v1-sh2">
+                <rect x="190" y="51" width="12" height="12" rx="1.5" fill="#f59e0b" fill-opacity="0.72"/>
+                <rect x="206" y="52" width="10" height="11" rx="1.5" fill="#10b981" fill-opacity="0.78"/>
+                <rect x="220" y="50" width="10" height="13" rx="1.5" fill="#0ea5e9" fill-opacity="0.60"/>
+              </g>
+              <rect x="191" y="70" width="14" height="11" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
+              <rect x="210" y="69" width="18" height="12" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
+            </g>
+
+            <!-- 4. КАССА И ЧЕК ₸ -->
+            <g>
+              <g class="sp-v1-rcpt">
+                <rect x="266" y="22" width="18" height="22" rx="2" fill="#ffffff" stroke="var(--accent)" stroke-width="1.4"/>
+                <line x1="270" y1="28" x2="280" y2="28" stroke="#059669" stroke-width="1.4"/>
+                <line x1="270" y1="33" x2="278" y2="33" stroke="#059669" stroke-width="1.4"/>
+                <line x1="270" y1="38" x2="281" y2="38" stroke="#059669" stroke-width="1.4"/>
+              </g>
+              <rect x="256" y="44" width="40" height="16" rx="3" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-width="1.7"/>
+              <rect x="262" y="48" width="16" height="7" rx="1.5" fill="var(--accent)"/>
+              <path d="M252 60 H300 L302 83 H250 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.30" stroke-width="1.5"/>
+              <g class="sp-v1-coin">
+                <circle cx="294" cy="24" r="9.5" fill="var(--accent)"/>
+                <text x="294" y="28.5" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">₸</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="splash-steps" id="splashSteps">
+          <span class="splash-step is-active">Газель</span>
+          <span class="splash-step">Приёмка</span>
+          <span class="splash-step">Полки</span>
+          <span class="splash-step">Касса ₸</span>
+        </div>
+        <div class="splash-caption" id="splashCaption">Доставка и разгрузка Газели...</div>
       </div>
-      <div class="splash-title">Smart Price</div>
-      <div class="splash-sub">Кабинет руководителя</div>
-      <div class="spinner"></div>
     </section>
 
     <!-- Авторизация: Email + 6-значный код (Supabase Auth OTP) -->
@@ -557,6 +647,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.3.6"></script>
+  <script type="module" src="./app.js?v=1.3.7"></script>
 </body>
 </html>

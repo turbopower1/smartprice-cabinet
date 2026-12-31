@@ -253,17 +253,203 @@ html, body {
   padding: calc(20px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
 }
 
-.brand-logo-wrap {
-  width: 72px;
-  height: 72px;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.28);
-  margin-bottom: 14px;
+.splash-screen {
+  background: transparent;
 }
-.brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.splash-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-.splash-sub { font-size: 13px; color: var(--text-sec); margin-top: 2px; margin-bottom: 20px; }
+[data-theme="light"] .splash-screen {
+  background: #ffffff;
+}
+.splash-wrap {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.splash-wordmark {
+  width: 100%;
+  padding: 15px 16px 13px;
+  border-radius: 17px;
+  background: rgba(16, 185, 129, 0.10);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+[data-theme="light"] .splash-wordmark {
+  background: #ffffff;
+  border-color: rgba(5, 150, 105, 0.30);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+.splash-wordmark-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(16, 185, 129, 0.18) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: spWmSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+[data-theme="light"] .splash-wordmark-shimmer {
+  background: linear-gradient(110deg, transparent 35%, rgba(5, 150, 105, 0.12) 50%, transparent 65%);
+}
+@keyframes spWmSweep {
+  0%, 25% { transform: translateX(-110%); }
+  75%, 100% { transform: translateX(110%); }
+}
+.splash-wordmark-title {
+  font-weight: 900;
+  font-size: 25px;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-theme="light"] .splash-wordmark-title {
+  background: linear-gradient(90deg, #064e3b 0%, #059669 50%, #064e3b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.splash-wordmark-sub {
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-sec);
+}
+
+.splash-scene-box {
+  width: 100%;
+  border-radius: 17px;
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  background: rgba(8, 16, 14, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 12px 10px 8px;
+  color: var(--text);
+}
+[data-theme="light"] .splash-scene-box {
+  background: #ffffff;
+  border-color: rgba(5, 150, 105, 0.24);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+  color: #0f1f1a;
+}
+.splash-scene-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.splash-steps {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.splash-step {
+  text-align: center;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(18, 26, 24, 0.56);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.22s ease;
+}
+[data-theme="light"] .splash-step {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.10);
+  color: #6f867e;
+}
+.splash-step.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.splash-caption {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-sec);
+  text-align: center;
+  min-height: 18px;
+}
+
+/* Анимация пути товара (Газель -> Приёмка -> Полки -> Касса ₸) */
+@keyframes spV1TruckMove {
+  0%   { transform: translateX(-82px); opacity: 0; }
+  10%  { opacity: 1; }
+  24%  { transform: translateX(0px); }
+  46%  { transform: translateX(0px); }
+  58%  { transform: translateX(-90px); opacity: 0; }
+  100% { transform: translateX(-90px); opacity: 0; }
+}
+@keyframes spV1Bounce {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-1.4px); }
+}
+@keyframes spV1WheelSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes spV1BoxFlow {
+  0%, 22%  { transform: translate(78px, 0px); opacity: 0; }
+  27%      { transform: translate(86px, 0px); opacity: 1; }
+  44%      { transform: translate(136px, 0px); opacity: 1; }
+  58%      { transform: translate(196px, -6px); opacity: 1; }
+  66%      { transform: translate(202px, -6px); opacity: 0; }
+  100%     { transform: translate(202px, -6px); opacity: 0; }
+}
+@keyframes spV1LaserScan {
+  0%, 34%  { opacity: 0; transform: scaleY(0.2); }
+  38%, 48% { opacity: 1; transform: scaleY(1); }
+  54%, 100%{ opacity: 0; transform: scaleY(0.2); }
+}
+@keyframes spV1Shelf1 {
+  0%, 54%  { opacity: 0.18; transform: translateY(5px); }
+  62%, 90% { opacity: 1; transform: translateY(0); }
+  100%     { opacity: 0.18; }
+}
+@keyframes spV1Shelf2 {
+  0%, 60%  { opacity: 0.18; transform: translateY(5px); }
+  68%, 90% { opacity: 1; transform: translateY(0); }
+  100%     { opacity: 0.18; }
+}
+@keyframes spV1ReceiptPop {
+  0%, 72%  { transform: translateY(10px); opacity: 0; }
+  80%, 93% { transform: translateY(0px); opacity: 1; }
+  100%     { transform: translateY(-4px); opacity: 0; }
+}
+@keyframes spV1CoinFloat {
+  0%, 76%  { transform: translateY(6px) scale(0.7); opacity: 0; }
+  84%      { transform: translateY(-6px) scale(1.05); opacity: 1; }
+  95%, 100%{ transform: translateY(-14px) scale(0.95); opacity: 0; }
+}
+@keyframes spV1RoadDash {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -28; }
+}
+
+.sp-v1-truck { animation: spV1TruckMove 6.4s cubic-bezier(.32,.85,.42,1) infinite; }
+.sp-v1-body  { animation: spV1Bounce 0.35s ease-in-out infinite; }
+.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.7s linear infinite; }
+.sp-v1-box   { animation: spV1BoxFlow 6.4s ease-in-out infinite; }
+.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 6.4s ease-in-out infinite; }
+.sp-v1-sh1   { animation: spV1Shelf1 6.4s ease-out infinite; }
+.sp-v1-sh2   { animation: spV1Shelf2 6.4s ease-out infinite; }
+.sp-v1-rcpt  { animation: spV1ReceiptPop 6.4s ease-out infinite; }
+.sp-v1-coin  { animation: spV1CoinFloat 6.4s ease-out infinite; }
+.sp-v1-road  { animation: spV1RoadDash 0.8s linear infinite; }
 
 .spinner {
   width: 26px;
