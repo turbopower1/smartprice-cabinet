@@ -265,42 +265,12 @@ function setNotice(elId, msg, isErr) {
   el.classList.remove('hidden');
 }
 
-const SPLASH_CAPTIONS = [
-  'Доставка и разгрузка Газели...',
-  'Приёмка товара сканером ТСД...',
-  'Выкладка на полки и ценники...',
-  'Продажи на кассе и расчёт прибыли ₸...',
-];
-let splashStepTimer = null;
-let splashStepIdx = 0;
-
-function syncSplashAnimation(isSplashVisible) {
-  if (splashStepTimer) {
-    clearInterval(splashStepTimer);
-    splashStepTimer = null;
-  }
-  if (!isSplashVisible) return;
-  const applyStep = (idx) => {
-    const steps = document.querySelectorAll('#splashSteps .splash-step');
-    steps.forEach((el, i) => el.classList.toggle('is-active', i === idx));
-    const cap = $('splashCaption');
-    if (cap) cap.textContent = SPLASH_CAPTIONS[idx] || SPLASH_CAPTIONS[0];
-  };
-  splashStepIdx = 0;
-  applyStep(0);
-  splashStepTimer = setInterval(() => {
-    splashStepIdx = (splashStepIdx + 1) % SPLASH_CAPTIONS.length;
-    applyStep(splashStepIdx);
-  }, 1600);
-}
-
 function showView(name) {
   for (const v of ['viewSplash', 'viewAuth', 'viewPair', 'viewMain']) {
     $(v).classList.toggle('hidden', v !== name);
   }
   const amb = $('authAmbientBg');
   if (amb) amb.classList.toggle('hidden', name === 'viewMain');
-  syncSplashAnimation(name === 'viewSplash');
 }
 
 const SVG_SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -2380,7 +2350,6 @@ function bindEvents() {
 // === СТАРТ ===
 async function init() {
   applyTheme(localStorage.getItem('sp_dir_theme') || 'dark');
-  syncSplashAnimation(true);
   setupPwaHints();
   bindEvents();
 
