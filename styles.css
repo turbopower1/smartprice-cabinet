@@ -261,102 +261,92 @@ html, body {
   opacity: 0;
   pointer-events: none;
 }
-.splash-col {
+.splash-frameless {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 384px;
+  max-width: 382px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 13px;
+  gap: 20px;
+  padding: 18px 6px;
 }
 
-/* Отдельный верхний блок: воздушная карточка SMART PRICE с окрашенной полоской крыши сверху (без черепицы) */
-.splash-wordmark {
-  width: 100%;
-  padding: 18px 16px 13px;
-  border-radius: 17px;
-  background: rgba(16, 185, 129, 0.10);
-  border: 1px solid rgba(16, 185, 129, 0.38);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-[data-theme="light"] .splash-wordmark {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(5, 150, 105, 0.30);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-}
-.splash-roof-topbar {
+/* Мягкий размытый ореол без единой рамки — идеальный контраст в тёмной и светлой темах */
+.splash-frameless::before {
+  content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: linear-gradient(90deg, #047857 0%, #10b981 50%, #047857 100%);
-  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
-}
-.splash-wordmark-shimmer {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(16, 185, 129, 0.18) 50%, transparent 65%);
-  transform: translateX(-110%);
-  animation: spWmSweep 3.4s ease-in-out infinite;
+  inset: -34px -22px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(6, 18, 15, 0.72) 0%, rgba(6, 18, 15, 0.36) 52%, transparent 78%);
+  filter: blur(16px);
   pointer-events: none;
 }
-[data-theme="light"] .splash-wordmark-shimmer {
-  background: linear-gradient(110deg, transparent 35%, rgba(5, 150, 105, 0.12) 50%, transparent 65%);
+[data-theme="light"] .splash-frameless::before {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.52) 55%, transparent 80%);
 }
-@keyframes spWmSweep {
-  0%, 25% { transform: translateX(-110%); }
-  75%, 100% { transform: translateX(110%); }
+
+/* Парящий заголовок SMART PRICE со светящейся линией-крышей сверху */
+.splash-wm-free {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.splash-roof-line {
+  width: 72%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #10b981 24%, #6ee7b7 50%, #10b981 76%, transparent 100%);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.65);
+  margin-bottom: 2px;
+}
+[data-theme="light"] .splash-roof-line {
+  background: linear-gradient(90deg, transparent 0%, #059669 24%, #10b981 50%, #059669 76%, transparent 100%);
+  box-shadow: 0 2px 12px rgba(5, 150, 105, 0.30);
 }
 .splash-wordmark-title {
   font-weight: 900;
-  font-size: 24px;
+  font-size: 27px;
   letter-spacing: 0.22em;
   padding-left: 0.22em;
-  line-height: 1.1;
+  line-height: 1.08;
   text-transform: uppercase;
   background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #ffffff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(16, 185, 129, 0.26));
 }
 [data-theme="light"] .splash-wordmark-title {
   background: linear-gradient(90deg, #064e3b 0%, #059669 50%, #064e3b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(5, 150, 105, 0.14));
 }
 .splash-wordmark-sub {
-  margin-top: 5px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.20em;
+  padding-left: 0.20em;
   text-transform: uppercase;
   color: var(--text-sec);
 }
 
-/* Отдельный нижний блок: сцена пути товара */
-.splash-scene-box {
+/* Парящая сцена без рамок */
+.splash-scene-free {
   width: 100%;
-  border-radius: 17px;
-  border: 1px solid rgba(16, 185, 129, 0.26);
-  background: rgba(8, 16, 14, 0.64);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  padding: 12px 10px 9px;
   color: var(--text);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
 }
-[data-theme="light"] .splash-scene-box {
-  background: rgba(255, 255, 255, 0.90);
-  border-color: rgba(5, 150, 105, 0.26);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+[data-theme="light"] .splash-scene-free {
   color: #0f1f1a;
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.08));
 }
 .splash-scene-svg {
   width: 100%;
