@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.1.9">
+  <link rel="stylesheet" href="./styles.css?v=1.2.0">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -372,6 +372,20 @@
             <span class="shift-chevron">›</span>
           </button>
 
+          <!-- Настройка своего AI-ключа (BYOK) -->
+          <button type="button" class="settings-row-btn" id="btnOpenAiSettings">
+            <span class="settings-row-left">
+              <span class="settings-row-ico">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+              </span>
+              <span style="min-width:0;">
+                <span class="settings-row-title" style="display:block;">AI-аналитик</span>
+                <span class="settings-row-sub" id="aiSettingsRowSub" style="display:block;">Свой ключ Gemini / Groq / DeepSeek</span>
+              </span>
+            </span>
+            <span class="shift-chevron">›</span>
+          </button>
+
           <!-- Настройка защиты по ПИН-коду -->
           <div class="pin-settings-card" id="pinSettingsCard">
             <div class="pin-settings-top">
@@ -487,6 +501,45 @@
       </div>
     </section>
 
+    <!-- Модалка: настройка своего AI-ключа (BYOK) -->
+    <div id="modalAiSettings" class="sheet-overlay hidden">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <span>AI-аналитик</span>
+          <button type="button" class="icon-mini" id="btnCloseAiSettings" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="aiModalNotice" class="toast-inline hidden"></div>
+        <form id="formAiSettings" class="invite-box">
+          <div class="ai-field">
+            <label class="settings-section-lbl" for="aiProviderSelect">Провайдер</label>
+            <select id="aiProviderSelect" class="text-input"></select>
+          </div>
+          <div class="ai-field">
+            <label class="settings-section-lbl" for="aiModelSelect">Модель</label>
+            <select id="aiModelSelect" class="text-input"></select>
+          </div>
+          <div class="ai-field">
+            <div class="ai-key-label-row">
+              <label class="settings-section-lbl" for="aiKeyInput" style="margin:0;">API-ключ</label>
+              <a id="aiKeyHelpLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="ai-key-link">Получить ключ ↗</a>
+            </div>
+            <div class="ai-key-inp-wrap">
+              <input type="password" id="aiKeyInput" class="text-input ai-key-inp" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" required>
+              <button type="button" class="ai-eye-btn" id="btnAiToggleEye" aria-label="Показать ключ">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="access-note" style="margin-top:2px;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--accent);margin-top:1px;" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Ключ хранится только на этом телефоне и не сохраняется на сервере Smart Price.</span>
+          </div>
+          <button type="submit" id="btnAiSaveTest" class="btn-primary">Сохранить и проверить</button>
+          <button type="button" id="btnAiClearKey" class="btn-ghost pin-btn-sm danger hidden">Удалить ключ</button>
+        </form>
+      </div>
+    </div>
+
     <!-- Подтверждение сброса ПИН-кода -->
     <div id="modalPinReset" class="sheet-overlay pin-reset-overlay hidden">
       <div class="sheet-card">
@@ -504,6 +557,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.3.5"></script>
+  <script type="module" src="./app.js?v=1.3.6"></script>
 </body>
 </html>

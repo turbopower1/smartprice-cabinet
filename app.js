@@ -11,6 +11,15 @@ import {
   markSessionUnlocked,
   clearSessionUnlocked,
 } from './pin_lock.js?v=1.0.1';
+import {
+  AI_PROVIDERS,
+  AI_QUICK_PROMPTS,
+  loadAiConfig,
+  saveAiConfig,
+  clearAiConfig,
+  buildStoreAiContext,
+  renderSummaryTab,
+} from './ai_summary.js?v=1.0.0';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -68,6 +77,9 @@ const state = {
   selectedShiftDate: '',
   inspectDayDate: '',
   savedShiftsExpanded: false,
+  aiMessages: [],
+  aiBusy: false,
+  aiError: '',
   bootstrapInFlight: null,
   lastManualRefreshAt: 0,
 };
@@ -893,7 +905,18 @@ function renderMain() {
   else if (state.activeTab === 'shifts') box.innerHTML = renderShiftsTab(payload, st);
   else if (state.activeTab === 'errors') box.innerHTML = renderErrorsTab(shared);
   else if (state.activeTab === 'stock') box.innerHTML = renderStockTab(shared);
-  else box.innerHTML = renderInsightsTab(payload, shared);
+  else {
+    box.innerHTML = renderSummaryTab({
+      payload,
+      shared,
+      store: st,
+      aiConfig: loadAiConfig(currentUserId()),
+      aiMessages: state.aiMessages,
+      aiBusy: state.aiBusy,
+      aiError: state.aiError,
+      helpers: { esc, fmtMoney, fmtShortMoney, fmtPct, fmtInt, fmtQty, fmtMetricChip, userIconSvg },
+    });
+  }
 
   wireTabInteractions(payload, shared);
 }
@@ -1602,79 +1625,106 @@ function renderStockTab(p) {
   `;
 }
 
-function buildQuickInsight(p, kind, sharedP = null) {
-  const f = p.finance || {};
-  const src = sharedP || p;
-  const e = src.errors || p.errors || {};
-  const s = src.stock || p.stock || {};
-  const cats = Array.isArray(f.categories) ? f.categories : [];
-  const cashiers = Array.isArray(f.cashiers) ? f.cashiers : [];
-
-  if (kind === 'money') {
-    const lines = [
-      `Финансовый срез за ${p.meta?.days || 30} дн.:`,
-      `• Выручка: ${fmtMoney(f.net_revenue)} (${fmtInt(f.checks_count)} чеков, ср. чек ${fmtMoney(f.avg_check)})`,
-    ];
-    if (!f.profit_hidden && f.gross_profit !== null) {
-      lines.push(`• Валовая прибыль: ${fmtMoney(f.gross_profit)} (маржа ${fmtPct(f.gross_margin_pct)})`);
-      lines.push(`• Чистая прибыль: ${fmtMoney(f.net_profit)} (рентабельность ${fmtPct(f.net_margin_pct)})`);
-    }
-    if (cats.length) {
-      lines.push(`\nТОП-3 категории по выручке:\n` + cats.slice(0, 3).map((c, i) => `${i + 1}. ${c.name} — ${fmtShortMoney(c.revenue)}`).join('\n'));
-    }
-    return lines.join('\n');
+function renderAiSettingsRow() {
+  const sub = $('aiSettingsRowSub');
+  if (!sub) return;
+  const cfg = loadAiConfig(currentUserId());
+  if (cfg && AI_PROVIDERS[cfg.provider]) {
+    sub.textContent = `${AI_PROVIDERS[cfg.provider].name} · ${cfg.model}`;
+  } else {
+    sub.textContent = 'Свой ключ Gemini / Groq / DeepSeek';
   }
-
-  if (kind === 'risks') {
-    const lossItems = (e.top_items || []).filter((x) => x.type === 'selling_at_loss').slice(0, 5);
-    const lines = [
-      `Главные точки потерь прямо сейчас:`,
-      `• Индекс чистоты 1С: ${e.health_score}/100 (критичных: ${fmtInt(e.critical_count)}, риск: ${fmtShortMoney(e.critical_impact_kzt)})`,
-      `• Заморожено в неликвидах: ${fmtShortMoney(s.dead_stock_total_value)} (${fmtInt(s.dead_stock_count)} поз.)`,
-    ];
-    if (lossItems.length) {
-      lines.push(`\nПродажа в минус (топ-5):\n` + lossItems.map((x) => `• ${x.name}: ${x.detail}`).join('\n'));
-    }
-    return lines.join('\n');
-  }
-
-  const alerts = cashiers.filter((c) => c.status === 'alert');
-  const leader = cashiers[0];
-  return [
-    `Касса и дисциплина персонала:`,
-    leader ? `• Лидер по выручке: ${leader.name} — ${fmtMoney(leader.revenue)} (${fmtInt(leader.checks_count)} чек.)` : '• Данных по кассирам пока нет.',
-    alerts.length
-      ? `• Внимание по скидкам (${alerts.length}): ` + alerts.map((a) => `${a.name} (${fmtPct(a.discount_pct)})`).join(', ')
-      : '• Аномальных скидок по кассирам не выявлено.',
-    `• Ценники в очереди: ${fmtInt(s.price_sla_pending)} (просрочено >1ч: ${fmtInt(s.price_sla_overdue)}).`,
-  ].join('\n');
 }
 
-function renderInsightsTab(p, sharedP = null) {
-  const answer = state.insightAnswer || buildQuickInsight(p, 'money', sharedP);
-  return `
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">Быстрая сводка руководителя</span>
-        <span class="pill ok">По живым данным</span>
-      </div>
-      <div class="insight-pill-row">
-        <button type="button" class="quick-q" data-insight="money">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-          <span>Где деньги и маржа?</span>
-        </button>
-        <button type="button" class="quick-q" data-insight="risks">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-          <span>Где теряем деньги?</span>
-        </button>
-        <button type="button" class="quick-q" data-insight="staff">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Кассиры и ценники</span>
-        </button>
-      </div>
-      <div class="insight-answer">${esc(answer)}</div>
-    </div>
-  `;
+function populateAiModelOptions(providerId, preferredModel = '') {
+  const prov = AI_PROVIDERS[providerId] || AI_PROVIDERS.gemini;
+  const sel = $('aiModelSelect');
+  if (sel) {
+    sel.innerHTML = prov.models
+      .map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`)
+      .join('');
+    const hasPref = preferredModel && prov.models.some((m) => m.id === preferredModel);
+    sel.value = hasPref ? preferredModel : prov.defaultModel;
+  }
+  const link = $('aiKeyHelpLink');
+  if (link) {
+    link.href = prov.keyUrl;
+    link.textContent = `${prov.freeBadge ? `${prov.freeBadge} · ` : ''}Получить ключ ↗`;
+  }
+  const inp = $('aiKeyInput');
+  if (inp) inp.placeholder = prov.placeholder || 'API-ключ...';
+}
+
+function openAiSettingsModal() {
+  setNotice('aiModalNotice', '', false);
+  const provSel = $('aiProviderSelect');
+  if (provSel) {
+    provSel.innerHTML = Object.values(AI_PROVIDERS)
+      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.freeBadge ? ` (${p.freeBadge})` : ''}</option>`)
+      .join('');
+  }
+  const saved = loadAiConfig(currentUserId());
+  const provId = saved?.provider || 'gemini';
+  if (provSel) provSel.value = provId;
+  populateAiModelOptions(provId, saved?.model || '');
+  const inp = $('aiKeyInput');
+  if (inp) {
+    inp.value = saved?.apiKey || '';
+    inp.type = 'password';
+  }
+  $('btnAiClearKey')?.classList.toggle('hidden', !saved);
+  $('modalAiSettings').classList.remove('hidden');
+}
+
+async function askDirectorAi(questionText, payload, sharedP) {
+  const q = String(questionText || '').trim();
+  if (!q || state.aiBusy) return;
+  const uid = currentUserId();
+  const cfg = loadAiConfig(uid);
+  if (!cfg) {
+    openAiSettingsModal();
+    return;
+  }
+  const st = activeStore();
+  if (!st) return;
+
+  state.aiError = '';
+  state.aiBusy = true;
+  const historyForApi = state.aiMessages.slice(-6).map((m) => ({ role: m.role, content: m.content }));
+  state.aiMessages.push({ role: 'user', content: q });
+  if (state.aiMessages.length > 10) state.aiMessages = state.aiMessages.slice(-10);
+  renderMain();
+
+  try {
+    const contextText = buildStoreAiContext(payload, sharedP, st, {
+      fmtMoney,
+      fmtShortMoney,
+      fmtPct,
+      fmtInt,
+      fmtQty,
+    });
+    const res = await callEdge('director-ai', {
+      action: 'ask',
+      hub_id: st.hub_id,
+      provider: cfg.provider,
+      model: cfg.model,
+      api_key: cfg.apiKey,
+      question: q,
+      context_text: contextText,
+      history: historyForApi,
+    }, true);
+    state.aiMessages.push({
+      role: 'assistant',
+      content: String(res.answer || '').trim(),
+      model: `${AI_PROVIDERS[cfg.provider]?.shortName || cfg.provider} · ${cfg.model}`,
+    });
+    if (state.aiMessages.length > 10) state.aiMessages = state.aiMessages.slice(-10);
+  } catch (err) {
+    state.aiError = localizeError(err, 'Не удалось получить ответ от AI-аналитика.');
+  } finally {
+    state.aiBusy = false;
+    renderMain();
+  }
 }
 
 function wireTabInteractions(payload, sharedP = null) {
@@ -1699,12 +1749,54 @@ function wireTabInteractions(payload, sharedP = null) {
       navigator.clipboard?.writeText(name).then(() => showToast(`Скопировано: ${name}`)).catch(() => {});
     };
   });
-  document.querySelectorAll('[data-insight]').forEach((btn) => {
+  document.querySelectorAll('[data-summary-nav-tab]').forEach((btn) => {
     btn.onclick = () => {
-      state.insightAnswer = buildQuickInsight(payload, btn.dataset.insight, sharedP);
+      const tab = btn.dataset.summaryNavTab;
+      const ef = btn.dataset.summaryErrFilter || '';
+      if (!tab) return;
+      if (ef) state.activeErrFilter = ef;
+      state.activeTab = tab;
       renderMain();
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
   });
+  for (const id of ['btnSummarySetupAi', 'btnSummaryAiBadge', 'btnSummaryEditAi']) {
+    const el = $(id);
+    if (el) el.onclick = openAiSettingsModal;
+  }
+  document.querySelectorAll('[data-ai-quick]').forEach((btn) => {
+    btn.onclick = () => {
+      const item = AI_QUICK_PROMPTS.find((q) => q.id === btn.dataset.aiQuick);
+      if (item) askDirectorAi(item.prompt, payload, sharedP);
+    };
+  });
+  const aiForm = $('formAiAsk');
+  if (aiForm) {
+    aiForm.onsubmit = (ev) => {
+      ev.preventDefault();
+      const inp = $('aiQuestionInput');
+      const txt = inp ? inp.value.trim() : '';
+      if (!txt) return;
+      if (inp) inp.value = '';
+      askDirectorAi(txt, payload, sharedP);
+    };
+  }
+  document.querySelectorAll('[data-ai-copy]').forEach((btn) => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.aiCopy);
+      const msg = state.aiMessages[idx];
+      if (!msg?.content) return;
+      navigator.clipboard?.writeText(msg.content).then(() => showToast('Ответ скопирован')).catch(() => {});
+    };
+  });
+  const clearAiBtn = $('btnAiClearChat');
+  if (clearAiBtn) {
+    clearAiBtn.onclick = () => {
+      state.aiMessages = [];
+      state.aiError = '';
+      renderMain();
+    };
+  }
   document.querySelectorAll('[data-inspect-day]').forEach((btn) => {
     btn.onclick = () => {
       state.inspectDayDate = btn.dataset.inspectDay || '';
@@ -2125,6 +2217,8 @@ function bindEvents() {
         state.activeStoreIdx = Number(b.dataset.pickStore) || 0;
         state.expandedCats.clear();
         state.insightAnswer = '';
+        state.aiMessages = [];
+        state.aiError = '';
         state.customDateFrom = '';
         state.customDateTo = '';
         state.customDateOpen = false;
@@ -2134,6 +2228,7 @@ function bindEvents() {
         renderMain();
       };
     });
+    renderAiSettingsRow();
     renderPinSettingsBlock();
     $('modalStores').classList.remove('hidden');
   };
@@ -2152,6 +2247,64 @@ function bindEvents() {
     openAccessModal();
   };
   $('btnCloseAccess').onclick = () => $('modalAccess').classList.add('hidden');
+
+  $('btnOpenAiSettings').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    openAiSettingsModal();
+  };
+  $('btnCloseAiSettings').onclick = () => $('modalAiSettings').classList.add('hidden');
+  $('aiProviderSelect').onchange = () => {
+    populateAiModelOptions($('aiProviderSelect').value);
+    setNotice('aiModalNotice', '', false);
+  };
+  $('btnAiToggleEye').onclick = () => {
+    const inp = $('aiKeyInput');
+    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+  $('formAiSettings').onsubmit = async (ev) => {
+    ev.preventDefault();
+    setNotice('aiModalNotice', '', false);
+    const provider = $('aiProviderSelect').value;
+    const model = $('aiModelSelect').value;
+    const apiKey = $('aiKeyInput').value.trim();
+    if (apiKey.length < 10) {
+      setNotice('aiModalNotice', 'Введите корректный API-ключ.', true);
+      return;
+    }
+    const btn = $('btnAiSaveTest');
+    btn.disabled = true;
+    btn.textContent = 'Проверяю ключ...';
+    try {
+      const st = activeStore();
+      await callEdge('director-ai', {
+        action: 'test',
+        hub_id: st?.hub_id || '',
+        provider,
+        model,
+        api_key: apiKey,
+      }, true);
+      saveAiConfig(currentUserId(), { provider, model, apiKey });
+      state.aiError = '';
+      renderAiSettingsRow();
+      $('modalAiSettings').classList.add('hidden');
+      showToast(`AI подключён (${AI_PROVIDERS[provider]?.shortName || provider})`);
+      renderMain();
+    } catch (err) {
+      setNotice('aiModalNotice', localizeError(err, 'Ключ не прошёл проверку.'), true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Сохранить и проверить';
+    }
+  };
+  $('btnAiClearKey').onclick = () => {
+    clearAiConfig(currentUserId());
+    state.aiMessages = [];
+    state.aiError = '';
+    renderAiSettingsRow();
+    $('modalAiSettings').classList.add('hidden');
+    showToast('Ключ AI удалён с этого устройства');
+    renderMain();
+  };
 
   $('formInviteMember').onsubmit = async (ev) => {
     ev.preventDefault();
