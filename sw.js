@@ -1,5 +1,17 @@
-const CACHE_NAME = 'sp-director-pwa-v7';
-const STATIC_ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.png'];
+const CACHE_NAME = 'sp-director-pwa-v8';
+const STATIC_ASSETS = [
+  './',
+  './index.html',
+  './styles.css?v=1.1.3',
+  './app.js',
+  './manifest.json?v=2',
+  './icon.png',
+  './icon-192.png?v=2',
+  './icon-512.png?v=2',
+  './icon-maskable-192.png?v=2',
+  './icon-maskable-512.png?v=2',
+  './apple-touch-icon.png?v=2'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
