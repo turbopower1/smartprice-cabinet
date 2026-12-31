@@ -612,6 +612,8 @@ function renderMain() {
   $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
 
   const snaps = st.snapshots || {};
+  const showPeriodBar = state.activeTab === 'finance' || state.activeTab === 'insights';
+  $('periodStrip').classList.toggle('hidden', !showPeriodBar);
   const isCustomActive = Boolean(state.customDateFrom && state.customDateTo && state.activeTab === 'finance');
   document.querySelectorAll('#periodStrip .period-pill[data-period]').forEach((btn) => {
     const p = btn.dataset.period;
@@ -1003,6 +1005,20 @@ function renderShiftsTab(p, st) {
     const banks = Array.isArray(sh.banks) ? sh.banks : [];
     const cashiers = Array.isArray(sh.cashiers) ? sh.cashiers : [];
     const topProds = Array.isArray(sh.top_products) ? sh.top_products : [];
+    let cashAmt = Number(sh.cash_amount ?? sh.cash_sales) || 0;
+    let nonCashAmt = Number(sh.non_cash_amount ?? sh.non_cash_sales) || 0;
+    if (cashAmt === 0 && nonCashAmt === 0 && banks.length > 0) {
+      for (const b of banks) {
+        const vis = resolveBankVisual(b);
+        const amt = Number(b.amount ?? b.sales) || 0;
+        if (vis.key === 'cash') cashAmt += amt;
+        else nonCashAmt += amt;
+      }
+    }
+    const totPay = cashAmt + nonCashAmt;
+    const nonCashPct = Number(sh.non_cash_pct) || (totPay > 0 ? (nonCashAmt / totPay) * 100 : 0);
+    const cashPct = Math.max(0, 100 - nonCashPct);
+
     bodyHtml = `
       <div class="card hero-card">
         <div class="card-head">
@@ -1016,13 +1032,13 @@ function renderShiftsTab(p, st) {
       <div class="kpi-grid-2">
         <div class="kpi-box">
           <span class="kpi-lbl">Наличные</span>
-          <span class="kpi-val">${esc(fmtMoney(sh.cash_amount))}</span>
-          <span class="kpi-sub">${esc(fmtPct(100 - (Number(sh.non_cash_pct) || 0)))} смены</span>
+          <span class="kpi-val">${esc(fmtMoney(cashAmt))}</span>
+          <span class="kpi-sub">${esc(fmtPct(cashPct))} смены</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-lbl">Безналичные</span>
-          <span class="kpi-val pos">${esc(fmtMoney(sh.non_cash_amount))}</span>
-          <span class="kpi-sub">${esc(fmtPct(sh.non_cash_pct))} смены</span>
+          <span class="kpi-val pos">${esc(fmtMoney(nonCashAmt))}</span>
+          <span class="kpi-sub">${esc(fmtPct(nonCashPct))} смены</span>
         </div>
       </div>
 
@@ -1112,14 +1128,17 @@ function renderShiftsTab(p, st) {
       </div>`;
   }
 
-  const savedHtml = sData.savedShiftsList.length > 0 ? `
+  const visibleSavedShifts = sData.savedShiftsList.filter((h) => Number(h.net_revenue) > 0 || Number(h.checks_count) > 0);
+  const displaySavedList = visibleSavedShifts.length > 0 ? visibleSavedShifts : sData.savedShiftsList;
+
+  const savedHtml = displaySavedList.length > 0 ? `
     <div class="card">
       <div class="card-head">
         <span class="card-title">Сохранённые смены</span>
-        <span class="pill ok">${sData.savedShiftsList.length}</span>
+        <span class="pill ok">${displaySavedList.length}</span>
       </div>
       <div>
-        ${sData.savedShiftsList.map((h) => {
+        ${displaySavedList.map((h) => {
           const isCur = h.shift_date === selDate;
           return `
             <button type="button" class="shift-hist-btn ${isCur ? 'is-active' : ''}" data-pick-shift-date="${esc(h.shift_date)}">
