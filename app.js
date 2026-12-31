@@ -461,6 +461,7 @@ async function bootstrapCabinet(silent = false, opts = {}) {
           renderMain();
           if (deferShow) {
             state.pendingBootView = 'viewMain';
+            if (typeof opts?.onReady === 'function') opts.onReady();
           } else {
             showView('viewMain');
           }
@@ -2348,6 +2349,13 @@ function bindEvents() {
 }
 
 // === СТАРТ ===
+const SPLASH_MIN_MS = 2300;
+function waitMinSplash() {
+  const started = Number(window.__spBootAt) || Date.now();
+  const left = Math.max(0, SPLASH_MIN_MS - (Date.now() - started));
+  return left > 0 ? new Promise((r) => setTimeout(r, left)) : Promise.resolve();
+}
+
 async function init() {
   applyTheme(localStorage.getItem('sp_dir_theme') || 'dark');
   setupPwaHints();
@@ -2359,17 +2367,17 @@ async function init() {
   if (urlCode) state.pendingDeepCode = urlCode;
   if (urlEmail) $('authEmailInput').value = urlEmail;
 
+  const splashPromise = waitMinSplash();
   const { data } = await supabase.auth.getSession();
   state.session = data?.session || null;
   if (state.session) {
     const uid = currentUserId();
     if (hasPin(uid) && !isSessionUnlocked(uid)) {
-      // Сразу закрываем экран замком ПИН-кода, а данные тихо подгружаем в фоне
       clearSessionUnlocked();
       state.pendingBootView = null;
-      const unlockPromise = pinCtrl.requireUnlock();
       const loadPromise = bootstrapCabinet(true, { deferShow: true });
-      const res = await unlockPromise;
+      await splashPromise;
+      const res = await pinCtrl.requireUnlock();
       if (res?.ok) {
         await loadPromise;
         if (state.pendingBootView) {
@@ -2381,9 +2389,25 @@ async function init() {
       }
     } else {
       if (hasPin(uid)) markSessionUnlocked(uid);
-      await bootstrapCabinet(true);
+      state.pendingBootView = null;
+      let resolveReady;
+      const readyPromise = new Promise((r) => { resolveReady = r; });
+      const loadPromise = bootstrapCabinet(true, { deferShow: true, onReady: resolveReady });
+      loadPromise.finally(resolveReady);
+      await Promise.all([splashPromise, readyPromise]);
+      let targetView = state.pendingBootView;
+      if (!targetView) {
+        await loadPromise;
+        targetView = state.pendingBootView || (state.stores.length > 0 ? 'viewMain' : 'viewPair');
+      }
+      state.pendingBootView = null;
+      showView(targetView);
+      if (targetView === 'viewMain' && pinCtrl && !hasPin(uid) && !wasPinPromptHandled(uid) && !pinCtrl.isActive()) {
+        pinCtrl.promptOnboardingSetup();
+      }
     }
   } else {
+    await splashPromise;
     showView('viewAuth');
   }
 }

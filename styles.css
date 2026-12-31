@@ -405,16 +405,16 @@ html, body {
   to   { stroke-dashoffset: -28; }
 }
 
-.sp-v1-truck { animation: spV1TruckMove 6.4s cubic-bezier(.32,.85,.42,1) infinite; }
-.sp-v1-body  { animation: spV1Bounce 0.35s ease-in-out infinite; }
-.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.7s linear infinite; }
-.sp-v1-box   { animation: spV1BoxFlow 6.4s ease-in-out infinite; }
-.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 6.4s ease-in-out infinite; }
-.sp-v1-sh1   { animation: spV1Shelf1 6.4s ease-out infinite; }
-.sp-v1-sh2   { animation: spV1Shelf2 6.4s ease-out infinite; }
-.sp-v1-rcpt  { animation: spV1ReceiptPop 6.4s ease-out infinite; }
-.sp-v1-coin  { animation: spV1CoinFloat 6.4s ease-out infinite; }
-.sp-v1-road  { animation: spV1RoadDash 0.8s linear infinite; }
+.sp-v1-truck { animation: spV1TruckMove 4.2s cubic-bezier(.32,.85,.42,1) infinite; }
+.sp-v1-body  { animation: spV1Bounce 0.32s ease-in-out infinite; }
+.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.55s linear infinite; }
+.sp-v1-box   { animation: spV1BoxFlow 4.2s ease-in-out infinite; }
+.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 4.2s ease-in-out infinite; }
+.sp-v1-sh1   { animation: spV1Shelf1 4.2s ease-out infinite; }
+.sp-v1-sh2   { animation: spV1Shelf2 4.2s ease-out infinite; }
+.sp-v1-rcpt  { animation: spV1ReceiptPop 4.2s ease-out infinite; }
+.sp-v1-coin  { animation: spV1CoinFloat 4.2s ease-out infinite; }
+.sp-v1-road  { animation: spV1RoadDash 0.65s linear infinite; }
 
 .spinner {
   width: 26px;
