@@ -261,71 +261,54 @@ html, body {
   opacity: 0;
   pointer-events: none;
 }
-.splash-storefront {
+.splash-col {
   width: 100%;
-  max-width: 388px;
+  max-width: 384px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
+  gap: 13px;
 }
 
-/* Плоская архитектурная крыша-козырёк SMART PRICE */
-.splash-roof {
+/* Отдельный верхний блок: воздушная крыша-козырёк SMART PRICE */
+.splash-roof-card {
   width: 100%;
   position: relative;
-  padding: 15px 24px 20px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.30));
+}
+[data-theme="light"] .splash-roof-card {
+  filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.09));
+}
+.splash-roof-box {
+  width: 100%;
+  border-radius: 16px 16px 4px 4px;
+  background: rgba(16, 185, 129, 0.11);
+  border: 1px solid rgba(16, 185, 129, 0.40);
+  border-bottom: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 14px 16px 11px;
   text-align: center;
-  z-index: 2;
-}
-.splash-roof-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.34));
-}
-[data-theme="light"] .splash-roof-svg {
-  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.09));
-}
-.splash-roof-fill {
-  fill: rgba(14, 30, 25, 0.90);
-}
-[data-theme="light"] .splash-roof-fill {
-  fill: rgba(255, 255, 255, 0.94);
-}
-.splash-roof-stroke {
-  fill: none;
-  stroke: rgba(16, 185, 129, 0.55);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-[data-theme="light"] .splash-roof-stroke {
-  stroke: rgba(5, 150, 105, 0.38);
-}
-.splash-roof-eaves {
-  fill: rgba(16, 38, 31, 0.96);
-  stroke: rgba(16, 185, 129, 0.50);
-  stroke-width: 1.2;
-}
-[data-theme="light"] .splash-roof-eaves {
-  fill: #ffffff;
-  stroke: rgba(5, 150, 105, 0.36);
-}
-.splash-roof-accent {
-  fill: var(--accent);
-  opacity: 0.85;
-}
-.splash-roof-content {
   position: relative;
-  z-index: 1;
+  overflow: hidden;
+}
+[data-theme="light"] .splash-roof-box {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(5, 150, 105, 0.32);
+}
+.splash-roof-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #059669, #10b981, #059669);
 }
 .splash-wordmark-title {
   font-weight: 900;
   font-size: 23px;
-  letter-spacing: 0.20em;
-  padding-left: 0.20em;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
   line-height: 1.1;
   text-transform: uppercase;
   background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 50%, #ffffff 100%);
@@ -340,26 +323,35 @@ html, body {
   -webkit-text-fill-color: transparent;
 }
 .splash-wordmark-sub {
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-sec);
 }
+.splash-awning-skirt {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: -1px;
+}
+.sp-st-alt { fill: rgba(16, 30, 26, 0.90); }
+[data-theme="light"] .sp-st-alt { fill: #ffffff; }
+.sp-sc-alt { fill: rgba(12, 24, 20, 0.94); }
+[data-theme="light"] .sp-sc-alt { fill: #e6f2ec; }
 
+/* Отдельный нижний блок: сцена пути товара */
 .splash-scene-box {
-  width: 93%;
-  margin-top: -3px;
-  border-radius: 0 0 18px 18px;
-  border: 1px solid rgba(16, 185, 129, 0.28);
-  border-top: none;
-  background: rgba(8, 16, 14, 0.66);
+  width: 100%;
+  border-radius: 17px;
+  border: 1px solid rgba(16, 185, 129, 0.26);
+  background: rgba(8, 16, 14, 0.64);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding: 14px 10px 10px;
+  padding: 12px 10px 8px;
   color: var(--text);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.30);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
 [data-theme="light"] .splash-scene-box {
   background: rgba(255, 255, 255, 0.90);

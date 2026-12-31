@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <script>(function(){window.__spBootAt=Date.now();try{if(localStorage.getItem('sp_dir_theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#f3f7f5');}}catch(e){}})();</script>
-  <link rel="stylesheet" href="./styles.css?v=1.2.5">
+  <link rel="stylesheet" href="./styles.css?v=1.2.6">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -148,20 +148,39 @@
       </div>
     </div>
 
-    <!-- Загрузка: плоская крыша SMART PRICE + соединённая сцена пути товара -->
+    <!-- Загрузка: два отдельных воздушных блока (крыша-тент SMART PRICE + сцена пути товара) -->
     <section id="viewSplash" class="center-screen splash-screen">
-      <div class="splash-storefront">
-        <div class="splash-roof">
-          <svg viewBox="0 0 360 80" preserveAspectRatio="none" class="splash-roof-svg" aria-hidden="true">
-            <path d="M28 4 H332 L356 64 H4 Z" class="splash-roof-fill"/>
-            <path d="M28 4 H332 L356 64 H4 Z" class="splash-roof-stroke"/>
-            <rect x="2" y="64" width="356" height="12" rx="4" class="splash-roof-eaves"/>
-            <rect x="18" y="68" width="324" height="3" rx="1.5" class="splash-roof-accent"/>
-          </svg>
-          <div class="splash-roof-content">
+      <div class="splash-col">
+        <div class="splash-roof-card">
+          <div class="splash-roof-box">
+            <div class="splash-roof-topbar" aria-hidden="true"></div>
             <div class="splash-wordmark-title">SMART PRICE</div>
             <div class="splash-wordmark-sub">Кабинет руководителя</div>
           </div>
+          <svg viewBox="0 0 360 38" class="splash-awning-skirt" fill="none" aria-hidden="true">
+            <polygon points="1,0 35,0 32,26 0,26" fill="#10b981"/>
+            <polygon points="35,0 67,0 65,26 32,26" class="sp-st-alt"/>
+            <polygon points="67,0 100,0 98,26 65,26" fill="#10b981"/>
+            <polygon points="100,0 132,0 131,26 98,26" class="sp-st-alt"/>
+            <polygon points="132,0 164,0 164,26 131,26" fill="#10b981"/>
+            <polygon points="164,0 196,0 196,26 164,26" class="sp-st-alt"/>
+            <polygon points="196,0 228,0 229,26 196,26" fill="#10b981"/>
+            <polygon points="228,0 260,0 262,26 229,26" class="sp-st-alt"/>
+            <polygon points="260,0 293,0 295,26 262,26" fill="#10b981"/>
+            <polygon points="293,0 325,0 328,26 295,26" class="sp-st-alt"/>
+            <polygon points="325,0 359,0 360,26 328,26" fill="#10b981"/>
+            <path d="M0 26 H32 A16 11 0 0 1 0 26 Z" fill="#059669"/>
+            <path d="M32 26 H65 A16.5 11 0 0 1 32 26 Z" class="sp-sc-alt"/>
+            <path d="M65 26 H98 A16.5 11 0 0 1 65 26 Z" fill="#059669"/>
+            <path d="M98 26 H131 A16.5 11 0 0 1 98 26 Z" class="sp-sc-alt"/>
+            <path d="M131 26 H164 A16.5 11 0 0 1 131 26 Z" fill="#059669"/>
+            <path d="M164 26 H196 A16 11 0 0 1 164 26 Z" class="sp-sc-alt"/>
+            <path d="M196 26 H229 A16.5 11 0 0 1 196 26 Z" fill="#059669"/>
+            <path d="M229 26 H262 A16.5 11 0 0 1 229 26 Z" class="sp-sc-alt"/>
+            <path d="M262 26 H295 A16.5 11 0 0 1 262 26 Z" fill="#059669"/>
+            <path d="M295 26 H328 A16.5 11 0 0 1 295 26 Z" class="sp-sc-alt"/>
+            <path d="M328 26 H360 A16 11 0 0 1 328 26 Z" fill="#059669"/>
+          </svg>
         </div>
 
         <div class="splash-scene-box" aria-hidden="true">
