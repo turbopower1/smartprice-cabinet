@@ -879,15 +879,6 @@ function renderMain() {
   const payload = snapWrap?.payload || null;
   const shared = sharedPayloadFor(st, payload);
 
-  const errCrit = Number(shared?.errors?.critical_count || 0);
-  const badge = $('navErrorsBadge');
-  if (errCrit > 0) {
-    badge.textContent = errCrit > 99 ? '99+' : String(errCrit);
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-
   document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
   });

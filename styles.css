@@ -391,16 +391,26 @@ html, body {
 }
 @keyframes spV1BoxFlow {
   0%, 20%  { transform: translate(96px, 0px); opacity: 0; }
-  25%      { transform: translate(104px, 0px); opacity: 1; }
-  42%      { transform: translate(138px, 0px); opacity: 1; }
-  58%      { transform: translate(198px, -6px); opacity: 1; }
-  66%      { transform: translate(204px, -6px); opacity: 0; }
-  100%     { transform: translate(204px, -6px); opacity: 0; }
+  25%      { transform: translate(106px, 0px); opacity: 1; }
+  32%, 48% { transform: translate(122px, 0px); opacity: 1; }
+  60%      { transform: translate(196px, -8px); opacity: 1; }
+  66%      { transform: translate(202px, -8px); opacity: 0; }
+  100%     { transform: translate(202px, -8px); opacity: 0; }
+}
+@keyframes spV1ArmScan {
+  0%, 26%  { transform: rotate(8deg); }
+  33%, 47% { transform: rotate(-4deg); }
+  54%, 100%{ transform: rotate(8deg); }
 }
 @keyframes spV1LaserScan {
-  0%, 32%  { opacity: 0; transform: scaleY(0.2); }
-  38%, 48% { opacity: 1; transform: scaleY(1); }
-  54%, 100%{ opacity: 0; transform: scaleY(0.2); }
+  0%, 31%  { opacity: 0; }
+  35%, 47% { opacity: 1; }
+  52%, 100%{ opacity: 0; }
+}
+@keyframes spV1BeepPop {
+  0%, 44%  { opacity: 0; transform: scale(0.4); }
+  50%, 60% { opacity: 1; transform: scale(1.06); }
+  68%, 100%{ opacity: 0; transform: scale(0.8); }
 }
 @keyframes spV1Shelf1 {
   0%, 54%  { opacity: 0.18; transform: translateY(5px); }
@@ -434,7 +444,9 @@ html, body {
 .sp-v1-hazard { animation: spV1Hazard 3.6s linear infinite; }
 .sp-v1-beam   { animation: spV1Beam 3.6s ease-out infinite; }
 .sp-v1-box    { animation: spV1BoxFlow 3.6s ease-in-out infinite; }
-.sp-v1-laser  { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 3.6s ease-in-out infinite; }
+.sp-v1-arm    { transform-origin: 155px 49px; animation: spV1ArmScan 3.6s ease-in-out infinite; }
+.sp-v1-laser  { animation: spV1LaserScan 3.6s ease-in-out infinite; }
+.sp-v1-beep   { transform-box: fill-box; transform-origin: center; animation: spV1BeepPop 3.6s ease-out infinite; }
 .sp-v1-sh1    { animation: spV1Shelf1 3.6s ease-out infinite; }
 .sp-v1-sh2    { animation: spV1Shelf2 3.6s ease-out infinite; }
 .sp-v1-rcpt   { animation: spV1ReceiptPop 3.6s ease-out infinite; }

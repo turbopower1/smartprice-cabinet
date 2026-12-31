@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <script>(function(){window.__spBootAt=Date.now();try{if(localStorage.getItem('sp_dir_theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#f3f7f5');}}catch(e){}})();</script>
-  <link rel="stylesheet" href="./styles.css?v=1.2.8">
+  <link rel="stylesheet" href="./styles.css?v=1.2.9">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -186,18 +186,38 @@
               </g>
             </g>
 
-            <!-- 2. РАМКА ПРИЁМКИ И СКАНЕР ТСД -->
-            <g>
-              <path d="M130 83 V32 H162 V83" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.6" stroke-dasharray="3 3"/>
-              <rect x="138" y="25" width="16" height="7" rx="2" fill="var(--accent)" fill-opacity="0.25" stroke="var(--accent)" stroke-width="1.4"/>
-              <path d="M146 32 L133 74 H159 Z" fill="#f43f5e" fill-opacity="0.20" class="sp-v1-laser"/>
-              <line x1="135" y1="68" x2="157" y2="68" stroke="#f43f5e" stroke-width="1.6" class="sp-v1-laser"/>
+            <!-- 2. СОТРУДНИК СО СКАНЕРОМ ТСД (приёмка товара) -->
+            <g class="sp-v1-worker">
+              <!-- Ноги на полу -->
+              <path d="M157 65 L154 83 M163 65 L166 83" stroke="currentColor" stroke-opacity="0.62" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M151.5 83 H155.5 M164 83 H168.5" stroke="currentColor" stroke-opacity="0.62" stroke-width="2" stroke-linecap="round"/>
+              <!-- Торс (жилет Smart Price) -->
+              <path d="M154 46 C154 44.2 166 44.2 166 46 L167 64.5 C167 66 153 66 153 64.5 Z" fill="var(--accent)" fill-opacity="0.22" stroke="var(--accent)" stroke-width="1.7" stroke-linejoin="round"/>
+              <!-- Голова и кепка козырьком влево -->
+              <circle cx="160" cy="36.5" r="5.8" fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-width="1.7"/>
+              <path d="M154.2 34 C155.2 29.6 164.8 29.6 165.8 34 Z" fill="var(--accent)"/>
+              <line x1="150.5" y1="34" x2="156.5" y2="34" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round"/>
+              <!-- Рука со сканером ТСД + красный луч на коробку -->
+              <g class="sp-v1-arm">
+                <path d="M154.5 49 L144.5 55.5" stroke="currentColor" stroke-opacity="0.70" stroke-width="2.2" stroke-linecap="round"/>
+                <g transform="translate(142 56) rotate(-22)">
+                  <rect x="-5.5" y="-2.6" width="8.5" height="5.2" rx="1.5" fill="var(--accent)"/>
+                  <rect x="-3.8" y="-1.3" width="3.8" height="2.6" rx="0.6" fill="#ffffff" fill-opacity="0.88"/>
+                </g>
+                <path d="M137 57.5 L121 72 L139 79 Z" fill="#f43f5e" fill-opacity="0.24" class="sp-v1-laser"/>
+                <line x1="123" y1="74.5" x2="138" y2="74.5" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round" class="sp-v1-laser"/>
+              </g>
+              <!-- Сигнал «Отсканировано» -->
+              <g class="sp-v1-beep">
+                <circle cx="139" cy="44" r="5.5" fill="var(--accent)"/>
+                <path d="M136.6 44.2 L138.3 45.8 L141.6 42.4" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
             </g>
 
-            <!-- Коробка выезжает из Газели -> через сканер -> к полкам -->
+            <!-- Коробка выезжает из Газели -> к сотруднику на скан -> на полки -->
             <g class="sp-v1-box">
-              <rect x="0" y="64" width="17" height="16" rx="2.5" fill="#f59e0b" fill-opacity="0.24" stroke="#f59e0b" stroke-width="1.6"/>
-              <line x1="4" y1="69" x2="13" y2="69" stroke="#f59e0b" stroke-width="1.3"/>
+              <rect x="0" y="67" width="17" height="16" rx="2.5" fill="#f59e0b" fill-opacity="0.24" stroke="#f59e0b" stroke-width="1.6"/>
+              <line x1="4" y1="72" x2="13" y2="72" stroke="#f59e0b" stroke-width="1.3"/>
             </g>
 
             <!-- 3. СТЕЛЛАЖ / ПОЛКИ МАГАЗИНА -->
@@ -416,7 +436,6 @@
         <button type="button" class="nav-btn" data-tab="errors">
           <svg viewBox="0 0 24 24" class="nav-ico"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
           <span>Ошибки</span>
-          <span class="nav-badge hidden" id="navErrorsBadge">0</span>
         </button>
         <button type="button" class="nav-btn" data-tab="stock">
           <svg viewBox="0 0 24 24" class="nav-ico"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
@@ -640,6 +659,6 @@
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.4.1"></script>
+  <script type="module" src="./app.js?v=1.4.2"></script>
 </body>
 </html>
