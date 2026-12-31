@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.1.3">
+  <link rel="stylesheet" href="./styles.css?v=1.1.4">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -330,6 +330,37 @@
         <div id="storesListWrap" class="sheet-list"></div>
         <div class="sheet-actions">
           <button type="button" class="btn-primary" id="btnAddStoreOpen">+ Подключить магазин</button>
+
+          <!-- Настройка защиты по ПИН-коду -->
+          <div class="pin-settings-card" id="pinSettingsCard">
+            <div class="pin-settings-top">
+              <div class="pin-settings-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Вход по ПИН-коду</span>
+              </div>
+              <span class="pin-status-chip" id="pinStatusChip">Выключен</span>
+            </div>
+            <div id="pinSettingsOff" class="pin-settings-body">
+              <div class="pin-settings-hint">Быстрая защита цифр на этом телефоне без повторного входа по почте.</div>
+              <button type="button" class="btn-ghost pin-btn-sm" id="btnPinEnable">Установить ПИН-код</button>
+            </div>
+            <div id="pinSettingsOn" class="pin-settings-body hidden">
+              <div class="pin-autolock-row">
+                <label class="pin-autolock-lbl" for="pinAutoLockSelect">Автоблокировка</label>
+                <select id="pinAutoLockSelect" class="pin-select">
+                  <option value="0">Сразу</option>
+                  <option value="60">Через 1 мин</option>
+                  <option value="300">Через 5 мин</option>
+                  <option value="-1">При запуске</option>
+                </select>
+              </div>
+              <div class="pin-settings-btns">
+                <button type="button" class="btn-ghost pin-btn-sm" id="btnPinChange">Изменить ПИН</button>
+                <button type="button" class="btn-ghost pin-btn-sm danger" id="btnPinDisable">Отключить</button>
+              </div>
+            </div>
+          </div>
+
           <div class="account-foot">
             <span id="accountEmailLabel">—</span>
             <button type="button" class="link-btn danger" id="btnMainLogout">Выйти</button>
@@ -368,9 +399,70 @@
       </div>
     </div>
 
+    <!-- Полноэкранный ввод / настройка 4-значного ПИН-кода -->
+    <section id="viewPin" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+      <div class="pin-shell">
+        <div class="pin-topbar">
+          <div class="pin-brand">
+            <img src="./icon.png" alt="Smart Price" class="pin-brand-logo">
+            <span>Smart Price</span>
+          </div>
+          <button type="button" class="icon-pill glass-pill hidden" id="btnPinClose" title="Закрыть" aria-label="Закрыть">✕</button>
+        </div>
+
+        <div class="pin-center">
+          <div class="pin-lock-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h2 id="pinTitle" class="pin-title">Введите ПИН-код</h2>
+          <p id="pinSubtitle" class="pin-subtitle">Доступ к кабинету руководителя</p>
+
+          <div id="pinDots" class="pin-dots" aria-hidden="true">
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+          </div>
+
+          <div id="pinError" class="pin-error" role="alert"></div>
+        </div>
+
+        <div class="pin-keypad" role="group" aria-label="Цифровая клавиатура">
+          <button type="button" class="pin-key" data-pin-digit="1">1</button>
+          <button type="button" class="pin-key" data-pin-digit="2">2</button>
+          <button type="button" class="pin-key" data-pin-digit="3">3</button>
+          <button type="button" class="pin-key" data-pin-digit="4">4</button>
+          <button type="button" class="pin-key" data-pin-digit="5">5</button>
+          <button type="button" class="pin-key" data-pin-digit="6">6</button>
+          <button type="button" class="pin-key" data-pin-digit="7">7</button>
+          <button type="button" class="pin-key" data-pin-digit="8">8</button>
+          <button type="button" class="pin-key" data-pin-digit="9">9</button>
+          <button type="button" class="pin-key pin-key-text" id="btnPinLeft">Пропустить</button>
+          <button type="button" class="pin-key" data-pin-digit="0">0</button>
+          <button type="button" class="pin-key pin-key-icon" id="btnPinBackspace" aria-label="Удалить цифру">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Подтверждение сброса ПИН-кода -->
+    <div id="modalPinReset" class="sheet-overlay pin-reset-overlay hidden">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <span>Сброс ПИН-кода</span>
+          <button type="button" class="icon-mini" id="btnClosePinReset" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="pin-reset-desc">
+          ПИН-код будет удалён с этого телефона, а текущий сеанс завершён. Для входа потребуется подтвердить почту 6-значным кодом.
+        </div>
+        <button type="button" class="btn-danger-solid" id="btnPinResetConfirm">Сбросить ПИН и выйти</button>
+      </div>
+    </div>
+
     <div id="toastFloat" class="toast-float hidden"></div>
   </div>
 
-  <script type="module" src="./app.js?v=1.1.0"></script>
+  <script type="module" src="./app.js?v=1.2.0"></script>
 </body>
 </html>

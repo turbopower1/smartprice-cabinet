@@ -1,4 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import {
+  createPinController,
+  hasPin,
+  getPinConfig,
+  wasPinPromptHandled,
+  clearPinForUser,
+  setPinAutoLock,
+  getPinAutoLockLabel,
+} from './pin_lock.js?v=1.0.0';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -48,7 +57,38 @@ const state = {
   pendingDeepCode: '',
   resendTimer: null,
   deferredInstallPrompt: null,
+  pinLockActiveOnBoot: false,
+  pendingBootView: null,
 };
+
+let pinCtrl = null;
+
+function currentUserId() {
+  return state.session?.user?.id || state.user?.id || '';
+}
+
+function renderPinSettingsBlock() {
+  const uid = currentUserId();
+  const cfg = getPinConfig(uid);
+  const chip = $('pinStatusChip');
+  const offWrap = $('pinSettingsOff');
+  const onWrap = $('pinSettingsOn');
+  const sel = $('pinAutoLockSelect');
+  if (!chip || !offWrap || !onWrap) return;
+  if (cfg) {
+    const sec = typeof cfg.autoLockSec === 'number' ? cfg.autoLockSec : 60;
+    chip.textContent = `Включён · ${getPinAutoLockLabel(sec)}`;
+    chip.classList.add('is-on');
+    offWrap.classList.add('hidden');
+    onWrap.classList.remove('hidden');
+    if (sel) sel.value = String(sec);
+  } else {
+    chip.textContent = 'Выключен';
+    chip.classList.remove('is-on');
+    offWrap.classList.remove('hidden');
+    onWrap.classList.add('hidden');
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -264,7 +304,8 @@ async function callEdge(fnName, body, requireAuth = true) {
 }
 
 // === ЗАГРУЗКА МАГАЗИНОВ И СНИМКОВ ===
-async function bootstrapCabinet(silent = false) {
+async function bootstrapCabinet(silent = false, opts = {}) {
+  const deferShow = Boolean(opts?.deferShow);
   const refreshBtn = $('btnRefreshData');
   if (!silent && refreshBtn) {
     refreshBtn.classList.add('is-spinning');
@@ -275,6 +316,7 @@ async function bootstrapCabinet(silent = false) {
     state.stores = Array.isArray(data.stores) ? data.stores : [];
     $('accountEmailLabel').textContent = state.user.email || '';
     $('pairUserEmail').textContent = state.user.email || '';
+    renderPinSettingsBlock();
 
     const savedId = localStorage.getItem('sp_dir_store_id');
     const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
@@ -285,7 +327,11 @@ async function bootstrapCabinet(silent = false) {
       if (state.pendingDeepCode) {
         $('pairCodeInput').value = state.pendingDeepCode;
       }
-      showView('viewPair');
+      if (deferShow) {
+        state.pendingBootView = 'viewPair';
+      } else {
+        showView('viewPair');
+      }
       return;
     }
 
@@ -293,14 +339,29 @@ async function bootstrapCabinet(silent = false) {
     if (state.pendingDeepCode) {
       $('pairCodeInput').value = state.pendingDeepCode;
       $('btnPairBack').classList.remove('hidden');
-      showView('viewPair');
+      if (deferShow) {
+        state.pendingBootView = 'viewPair';
+      } else {
+        showView('viewPair');
+      }
       return;
     }
 
-    showView('viewMain');
     renderMain();
+    if (deferShow) {
+      state.pendingBootView = 'viewMain';
+    } else {
+      showView('viewMain');
+      // После первого успешного входа предлагаем установить ПИН-код (или пропустить)
+      const uid = currentUserId();
+      if (uid && pinCtrl && !hasPin(uid) && !wasPinPromptHandled(uid) && !pinCtrl.isActive()) {
+        pinCtrl.promptOnboardingSetup();
+      }
+    }
   } catch (e) {
     if (/сессия|авторизац/i.test(localizeError(e))) {
+      pinCtrl?.cancelIfOpen();
+      state.pendingBootView = null;
       showView('viewAuth');
       setNotice('authNotice', localizeError(e, 'Сессия истекла. Войдите заново.'), true);
     } else {
@@ -1096,9 +1157,14 @@ function bindEvents() {
   };
 
   const doLogout = async () => {
+    const uid = currentUserId();
+    clearPinForUser(uid, true);
+    pinCtrl?.cancelIfOpen();
     await supabase.auth.signOut();
     state.session = null;
+    state.user = null;
     state.stores = [];
+    state.pendingBootView = null;
     $('modalStores').classList.add('hidden');
     $('modalAccess').classList.add('hidden');
     $('formVerifyOtp').classList.add('hidden');
@@ -1107,6 +1173,33 @@ function bindEvents() {
   };
   $('btnPairLogout').onclick = doLogout;
   $('btnMainLogout').onclick = doLogout;
+
+  pinCtrl = createPinController({
+    onForceLogout: doLogout,
+    onToast: showToast,
+    onPinStateChanged: renderPinSettingsBlock,
+    getUserId: currentUserId,
+    getUserEmail: () => state.user?.email || state.session?.user?.email || '',
+  });
+
+  $('btnPinEnable').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    pinCtrl.openSetup();
+  };
+  $('btnPinChange').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    pinCtrl.openChange();
+  };
+  $('btnPinDisable').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    pinCtrl.openDisable();
+  };
+  $('pinAutoLockSelect').onchange = (ev) => {
+    const sec = Number(ev.target.value);
+    setPinAutoLock(currentUserId(), sec);
+    renderPinSettingsBlock();
+    showToast(`Автоблокировка: ${getPinAutoLockLabel(sec).toLowerCase()}`);
+  };
 
   document.querySelectorAll('#periodStrip .period-pill').forEach((btn) => {
     btn.onclick = () => {
@@ -1152,6 +1245,7 @@ function bindEvents() {
         renderMain();
       };
     });
+    renderPinSettingsBlock();
     $('modalStores').classList.remove('hidden');
   };
 
@@ -1223,7 +1317,25 @@ async function init() {
   const { data } = await supabase.auth.getSession();
   state.session = data?.session || null;
   if (state.session) {
-    await bootstrapCabinet(true);
+    const uid = currentUserId();
+    if (hasPin(uid)) {
+      // Сразу закрываем экран замком ПИН-кода, а данные тихо подгружаем в фоне
+      state.pendingBootView = null;
+      const unlockPromise = pinCtrl.requireUnlock();
+      const loadPromise = bootstrapCabinet(true, { deferShow: true });
+      const res = await unlockPromise;
+      if (res?.ok) {
+        await loadPromise;
+        if (state.pendingBootView) {
+          showView(state.pendingBootView);
+          state.pendingBootView = null;
+        } else if (state.session) {
+          await bootstrapCabinet(false);
+        }
+      }
+    } else {
+      await bootstrapCabinet(true);
+    }
   } else {
     showView('viewAuth');
   }
