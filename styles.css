@@ -270,43 +270,43 @@ html, body {
   gap: 13px;
 }
 
-/* Отдельный верхний блок: воздушная крыша-козырёк SMART PRICE */
-.splash-roof-card {
+/* Отдельный верхний блок: воздушная карточка SMART PRICE (без полосок) */
+.splash-wordmark {
   width: 100%;
-  position: relative;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.30));
-}
-[data-theme="light"] .splash-roof-card {
-  filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.09));
-}
-.splash-roof-box {
-  width: 100%;
-  border-radius: 16px 16px 4px 4px;
-  background: rgba(16, 185, 129, 0.11);
-  border: 1px solid rgba(16, 185, 129, 0.40);
-  border-bottom: none;
+  padding: 15px 16px 13px;
+  border-radius: 17px;
+  background: rgba(16, 185, 129, 0.10);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  padding: 14px 16px 11px;
   text-align: center;
   position: relative;
   overflow: hidden;
 }
-[data-theme="light"] .splash-roof-box {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(5, 150, 105, 0.32);
+[data-theme="light"] .splash-wordmark {
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(5, 150, 105, 0.30);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
 }
-.splash-roof-topbar {
+.splash-wordmark-shimmer {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #059669, #10b981, #059669);
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(16, 185, 129, 0.18) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: spWmSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+[data-theme="light"] .splash-wordmark-shimmer {
+  background: linear-gradient(110deg, transparent 35%, rgba(5, 150, 105, 0.12) 50%, transparent 65%);
+}
+@keyframes spWmSweep {
+  0%, 25% { transform: translateX(-110%); }
+  75%, 100% { transform: translateX(110%); }
 }
 .splash-wordmark-title {
   font-weight: 900;
-  font-size: 23px;
+  font-size: 24px;
   letter-spacing: 0.22em;
   padding-left: 0.22em;
   line-height: 1.1;
@@ -330,16 +330,6 @@ html, body {
   text-transform: uppercase;
   color: var(--text-sec);
 }
-.splash-awning-skirt {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: -1px;
-}
-.sp-st-alt { fill: rgba(16, 30, 26, 0.90); }
-[data-theme="light"] .sp-st-alt { fill: #ffffff; }
-.sp-sc-alt { fill: rgba(12, 24, 20, 0.94); }
-[data-theme="light"] .sp-sc-alt { fill: #e6f2ec; }
 
 /* Отдельный нижний блок: сцена пути товара */
 .splash-scene-box {
@@ -349,7 +339,7 @@ html, body {
   background: rgba(8, 16, 14, 0.64);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  padding: 12px 10px 8px;
+  padding: 12px 10px 9px;
   color: var(--text);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
@@ -365,71 +355,70 @@ html, body {
   display: block;
 }
 
-/* Анимация пути товара (полный цикл 3.6s: Газель -> Приёмка -> Полки -> Касса ₸) */
-@keyframes spV1TruckMove {
-  0%   { transform: translateX(-82px); opacity: 0; }
-  10%  { opacity: 1; }
-  24%  { transform: translateX(0px); }
-  46%  { transform: translateX(0px); }
-  58%  { transform: translateX(-90px); opacity: 0; }
-  100% { transform: translateX(-90px); opacity: 0; }
+/* Непрерывная анимация: целая Газель едет от левого до правого края без остановок и обрезания (3.6s) */
+@keyframes spV2Drive {
+  0%   { transform: translateX(10px); }
+  100% { transform: translateX(236px); }
 }
-@keyframes spV1Bounce {
+@keyframes spV2Bounce {
   0%, 100% { transform: translateY(0px); }
   50%      { transform: translateY(-1.4px); }
 }
-@keyframes spV1WheelSpin {
+@keyframes spV2WheelSpin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
-@keyframes spV1BoxFlow {
-  0%, 22%  { transform: translate(78px, 0px); opacity: 0; }
-  27%      { transform: translate(86px, 0px); opacity: 1; }
-  44%      { transform: translate(136px, 0px); opacity: 1; }
-  58%      { transform: translate(196px, -6px); opacity: 1; }
-  66%      { transform: translate(202px, -6px); opacity: 0; }
-  100%     { transform: translate(202px, -6px); opacity: 0; }
+@keyframes spV2BoxPop {
+  0%       { transform: translateY(8px) scale(0.8); opacity: 0; }
+  10%, 92% { transform: translateY(0px) scale(1); opacity: 1; }
+  100%     { transform: translateY(0px) scale(1); opacity: 1; }
 }
-@keyframes spV1LaserScan {
-  0%, 34%  { opacity: 0; transform: scaleY(0.2); }
-  38%, 48% { opacity: 1; transform: scaleY(1); }
-  54%, 100%{ opacity: 0; transform: scaleY(0.2); }
+@keyframes spV2Laser {
+  0%, 8%   { opacity: 0; transform: scaleY(0.2); }
+  14%, 30% { opacity: 1; transform: scaleY(1); }
+  38%, 100%{ opacity: 0; transform: scaleY(0.2); }
 }
-@keyframes spV1Shelf1 {
-  0%, 54%  { opacity: 0.18; transform: translateY(5px); }
-  62%, 92% { opacity: 1; transform: translateY(0); }
+@keyframes spV2Check {
+  0%, 26%  { opacity: 0; transform: scale(0.4); }
+  34%, 95% { opacity: 1; transform: scale(1); }
+  100%     { opacity: 1; transform: scale(1); }
+}
+@keyframes spV2Shelf1 {
+  0%, 38%  { opacity: 0.16; transform: translateY(5px); }
+  48%, 95% { opacity: 1; transform: translateY(0); }
   100%     { opacity: 1; }
 }
-@keyframes spV1Shelf2 {
-  0%, 60%  { opacity: 0.18; transform: translateY(5px); }
-  68%, 92% { opacity: 1; transform: translateY(0); }
+@keyframes spV2Shelf2 {
+  0%, 48%  { opacity: 0.16; transform: translateY(5px); }
+  58%, 95% { opacity: 1; transform: translateY(0); }
   100%     { opacity: 1; }
 }
-@keyframes spV1ReceiptPop {
-  0%, 70%  { transform: translateY(10px); opacity: 0; }
-  80%, 96% { transform: translateY(0px); opacity: 1; }
+@keyframes spV2Receipt {
+  0%, 64%  { transform: translateY(10px); opacity: 0; }
+  76%, 96% { transform: translateY(0px); opacity: 1; }
   100%     { transform: translateY(0px); opacity: 1; }
 }
-@keyframes spV1CoinFloat {
-  0%, 74%  { transform: translateY(6px) scale(0.7); opacity: 0; }
-  84%, 96% { transform: translateY(-6px) scale(1.05); opacity: 1; }
-  100%     { transform: translateY(-10px) scale(1); opacity: 0.9; }
+@keyframes spV2Coin {
+  0%, 70%  { transform: translateY(8px) scale(0.65); opacity: 0; }
+  82%, 96% { transform: translateY(-4px) scale(1.06); opacity: 1; }
+  100%     { transform: translateY(-6px) scale(1); opacity: 1; }
 }
-@keyframes spV1RoadDash {
+@keyframes spV2Road {
   from { stroke-dashoffset: 0; }
-  to   { stroke-dashoffset: -28; }
+  to   { stroke-dashoffset: -36; }
 }
 
-.sp-v1-truck { animation: spV1TruckMove 3.6s cubic-bezier(.32,.85,.42,1) infinite; }
-.sp-v1-body  { animation: spV1Bounce 0.30s ease-in-out infinite; }
-.sp-v1-wheel { transform-box: fill-box; transform-origin: center; animation: spV1WheelSpin 0.50s linear infinite; }
-.sp-v1-box   { animation: spV1BoxFlow 3.6s ease-in-out infinite; }
-.sp-v1-laser { transform-box: fill-box; transform-origin: top center; animation: spV1LaserScan 3.6s ease-in-out infinite; }
-.sp-v1-sh1   { animation: spV1Shelf1 3.6s ease-out infinite; }
-.sp-v1-sh2   { animation: spV1Shelf2 3.6s ease-out infinite; }
-.sp-v1-rcpt  { animation: spV1ReceiptPop 3.6s ease-out infinite; }
-.sp-v1-coin  { animation: spV1CoinFloat 3.6s ease-out infinite; }
-.sp-v1-road  { animation: spV1RoadDash 0.60s linear infinite; }
+.sp-v2-truck { animation: spV2Drive 3.6s linear infinite; }
+.sp-v2-body  { animation: spV2Bounce 0.28s ease-in-out infinite; }
+.sp-v2-wheel { transform-box: fill-box; transform-origin: center; animation: spV2WheelSpin 0.42s linear infinite; }
+.sp-v2-box   { transform-box: fill-box; transform-origin: center; animation: spV2BoxPop 3.6s ease-out infinite; }
+.sp-v2-laser { transform-box: fill-box; transform-origin: top center; animation: spV2Laser 3.6s ease-in-out infinite; }
+.sp-v2-chk   { transform-box: fill-box; transform-origin: center; animation: spV2Check 3.6s ease-out infinite; }
+.sp-v2-sh1   { animation: spV2Shelf1 3.6s ease-out infinite; }
+.sp-v2-sh2   { animation: spV2Shelf2 3.6s ease-out infinite; }
+.sp-v2-rcpt  { animation: spV2Receipt 3.6s ease-out infinite; }
+.sp-v2-coin  { transform-box: fill-box; transform-origin: center; animation: spV2Coin 3.6s ease-out infinite; }
+.sp-v2-road  { animation: spV2Road 0.55s linear infinite; }
 
 .spinner {
   width: 26px;

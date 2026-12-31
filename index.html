@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <script>(function(){window.__spBootAt=Date.now();try{if(localStorage.getItem('sp_dir_theme')==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content','#f3f7f5');}}catch(e){}})();</script>
-  <link rel="stylesheet" href="./styles.css?v=1.2.6">
+  <link rel="stylesheet" href="./styles.css?v=1.2.7">
 </head>
 <body>
   <div id="appRoot" class="app-shell">
@@ -148,116 +148,107 @@
       </div>
     </div>
 
-    <!-- Загрузка: два отдельных воздушных блока (крыша-тент SMART PRICE + сцена пути товара) -->
+    <!-- Загрузка: воздушный блок SMART PRICE + непрерывная анимация пути товара (Газель не обрезается) -->
     <section id="viewSplash" class="center-screen splash-screen">
       <div class="splash-col">
-        <div class="splash-roof-card">
-          <div class="splash-roof-box">
-            <div class="splash-roof-topbar" aria-hidden="true"></div>
-            <div class="splash-wordmark-title">SMART PRICE</div>
-            <div class="splash-wordmark-sub">Кабинет руководителя</div>
-          </div>
-          <svg viewBox="0 0 360 38" class="splash-awning-skirt" fill="none" aria-hidden="true">
-            <polygon points="1,0 35,0 32,26 0,26" fill="#10b981"/>
-            <polygon points="35,0 67,0 65,26 32,26" class="sp-st-alt"/>
-            <polygon points="67,0 100,0 98,26 65,26" fill="#10b981"/>
-            <polygon points="100,0 132,0 131,26 98,26" class="sp-st-alt"/>
-            <polygon points="132,0 164,0 164,26 131,26" fill="#10b981"/>
-            <polygon points="164,0 196,0 196,26 164,26" class="sp-st-alt"/>
-            <polygon points="196,0 228,0 229,26 196,26" fill="#10b981"/>
-            <polygon points="228,0 260,0 262,26 229,26" class="sp-st-alt"/>
-            <polygon points="260,0 293,0 295,26 262,26" fill="#10b981"/>
-            <polygon points="293,0 325,0 328,26 295,26" class="sp-st-alt"/>
-            <polygon points="325,0 359,0 360,26 328,26" fill="#10b981"/>
-            <path d="M0 26 H32 A16 11 0 0 1 0 26 Z" fill="#059669"/>
-            <path d="M32 26 H65 A16.5 11 0 0 1 32 26 Z" class="sp-sc-alt"/>
-            <path d="M65 26 H98 A16.5 11 0 0 1 65 26 Z" fill="#059669"/>
-            <path d="M98 26 H131 A16.5 11 0 0 1 98 26 Z" class="sp-sc-alt"/>
-            <path d="M131 26 H164 A16.5 11 0 0 1 131 26 Z" fill="#059669"/>
-            <path d="M164 26 H196 A16 11 0 0 1 164 26 Z" class="sp-sc-alt"/>
-            <path d="M196 26 H229 A16.5 11 0 0 1 196 26 Z" fill="#059669"/>
-            <path d="M229 26 H262 A16.5 11 0 0 1 229 26 Z" class="sp-sc-alt"/>
-            <path d="M262 26 H295 A16.5 11 0 0 1 262 26 Z" fill="#059669"/>
-            <path d="M295 26 H328 A16.5 11 0 0 1 295 26 Z" class="sp-sc-alt"/>
-            <path d="M328 26 H360 A16 11 0 0 1 328 26 Z" fill="#059669"/>
-          </svg>
+        <div class="splash-wordmark">
+          <div class="splash-wordmark-shimmer" aria-hidden="true"></div>
+          <div class="splash-wordmark-title">SMART PRICE</div>
+          <div class="splash-wordmark-sub">Кабинет руководителя</div>
         </div>
 
         <div class="splash-scene-box" aria-hidden="true">
-          <svg viewBox="0 0 310 102" class="splash-scene-svg" fill="none">
-            <!-- Дорога и пол магазина -->
-            <line x1="6" y1="84" x2="304" y2="84" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.5"/>
-            <line x1="6" y1="89" x2="108" y2="89" stroke="var(--accent)" stroke-opacity="0.48" stroke-width="1.5" stroke-dasharray="7 7" class="sp-v1-road"/>
+          <svg viewBox="0 0 320 116" class="splash-scene-svg" fill="none">
+            <!-- ВЕРХНИЙ ПЛАН: 3 зоны магазина (Приёмка -> Полки -> Касса ₸) -->
+            <line x1="12" y1="62" x2="308" y2="62" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.2"/>
 
-            <!-- 1. ГРУЗОВАЯ ГАЗЕЛЬ -->
-            <g class="sp-v1-truck">
-              <g class="sp-v1-body">
-                <rect x="10" y="34" width="54" height="36" rx="4" fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-width="1.8"/>
-                <text x="37" y="55" text-anchor="middle" fill="var(--accent)" font-size="12" font-weight="800" font-family="monospace">SP</text>
-                <path d="M64 44 H80 L88 55 V70 H64 Z" fill="var(--accent)" fill-opacity="0.22" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M68 48 H78 L83 55 H68 Z" fill="currentColor" fill-opacity="0.18"/>
-                <circle cx="88" cy="63" r="1.8" fill="var(--accent)"/>
-                <path d="M90 61 L104 56 V70 L90 65 Z" fill="var(--accent)" fill-opacity="0.18"/>
-              </g>
-              <g class="sp-v1-wheel">
-                <circle cx="25" cy="75" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
-                <line x1="25" y1="70" x2="25" y2="80" stroke="var(--accent)" stroke-width="1.3"/>
-                <line x1="20" y1="75" x2="30" y2="75" stroke="var(--accent)" stroke-width="1.3"/>
-              </g>
-              <g class="sp-v1-wheel">
-                <circle cx="76" cy="75" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
-                <line x1="76" y1="70" x2="76" y2="80" stroke="var(--accent)" stroke-width="1.3"/>
-                <line x1="71" y1="75" x2="81" y2="75" stroke="var(--accent)" stroke-width="1.3"/>
-              </g>
-            </g>
-
-            <!-- 2. РАМКА ПРИЁМКИ И СКАНЕР ТСД -->
+            <!-- Зона 1: Приёмка ТСД (коробка + красный луч + зелёная галочка) -->
             <g>
-              <path d="M126 83 V32 H158 V83" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.6" stroke-dasharray="3 3"/>
-              <rect x="134" y="25" width="16" height="7" rx="2" fill="var(--accent)" fill-opacity="0.25" stroke="var(--accent)" stroke-width="1.4"/>
-              <path d="M142 32 L129 74 H155 Z" fill="#f43f5e" fill-opacity="0.20" class="sp-v1-laser"/>
-              <line x1="131" y1="68" x2="153" y2="68" stroke="#f43f5e" stroke-width="1.6" class="sp-v1-laser"/>
+              <path d="M28 62 V18 H74 V62" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <rect x="43" y="12" width="16" height="6" rx="2" fill="var(--accent)" fill-opacity="0.28" stroke="var(--accent)" stroke-width="1.3"/>
+              <!-- Луч сканера -->
+              <path d="M51 18 L34 55 H68 Z" fill="#f43f5e" fill-opacity="0.20" class="sp-v2-laser"/>
+              <line x1="36" y1="49" x2="66" y2="49" stroke="#f43f5e" stroke-width="1.6" class="sp-v2-laser"/>
+              <!-- Коробка в приёмке -->
+              <g class="sp-v2-box">
+                <rect x="41" y="42" width="20" height="18" rx="3" fill="#f59e0b" fill-opacity="0.24" stroke="#f59e0b" stroke-width="1.6"/>
+                <line x1="46" y1="48" x2="56" y2="48" stroke="#f59e0b" stroke-width="1.4"/>
+              </g>
+              <!-- Галочка «Принято» -->
+              <g class="sp-v2-chk">
+                <circle cx="76" cy="18" r="8" fill="var(--accent)"/>
+                <path d="M72.5 18.2 L75 20.6 L79.8 15.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
             </g>
 
-            <!-- Движущаяся коробка разгрузки/приёмки -->
-            <g class="sp-v1-box">
-              <rect x="0" y="64" width="17" height="16" rx="2.5" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="1.6"/>
-              <line x1="4" y1="69" x2="13" y2="69" stroke="#f59e0b" stroke-width="1.3"/>
-            </g>
+            <!-- Стрелочка перехода 1 -> 2 -->
+            <path d="M96 39 H114 M110 35 L115 39 L110 43" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-            <!-- 3. СТЕЛЛАЖ / ПОЛКИ МАГАЗИНА -->
+            <!-- Зона 2: Стеллаж / Полки магазина -->
             <g>
-              <rect x="184" y="26" width="52" height="58" rx="4" stroke="currentColor" stroke-opacity="0.30" stroke-width="1.6"/>
-              <line x1="184" y1="45" x2="236" y2="45" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.4"/>
-              <line x1="184" y1="64" x2="236" y2="64" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.4"/>
-              <g class="sp-v1-sh1">
-                <rect x="190" y="33" width="9" height="11" rx="1.5" fill="#10b981" fill-opacity="0.72"/>
-                <rect x="203" y="31" width="10" height="13" rx="1.5" fill="#0ea5e9" fill-opacity="0.68"/>
-                <rect x="217" y="34" width="12" height="10" rx="1.5" fill="#10b981" fill-opacity="0.50"/>
+              <rect x="130" y="12" width="60" height="50" rx="4.5" stroke="currentColor" stroke-opacity="0.30" stroke-width="1.5"/>
+              <line x1="130" y1="29" x2="190" y2="29" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.3"/>
+              <line x1="130" y1="45" x2="190" y2="45" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.3"/>
+              <g class="sp-v2-sh1">
+                <rect x="137" y="18" width="11" height="10" rx="1.5" fill="#10b981" fill-opacity="0.78"/>
+                <rect x="152" y="16" width="12" height="12" rx="1.5" fill="#0ea5e9" fill-opacity="0.72"/>
+                <rect x="168" y="19" width="15" height="9" rx="1.5" fill="#10b981" fill-opacity="0.54"/>
               </g>
-              <g class="sp-v1-sh2">
-                <rect x="190" y="51" width="12" height="12" rx="1.5" fill="#f59e0b" fill-opacity="0.72"/>
-                <rect x="206" y="52" width="10" height="11" rx="1.5" fill="#10b981" fill-opacity="0.78"/>
-                <rect x="220" y="50" width="10" height="13" rx="1.5" fill="#0ea5e9" fill-opacity="0.60"/>
+              <g class="sp-v2-sh2">
+                <rect x="137" y="34" width="14" height="10" rx="1.5" fill="#f59e0b" fill-opacity="0.76"/>
+                <rect x="155" y="35" width="12" height="9" rx="1.5" fill="#10b981" fill-opacity="0.82"/>
+                <rect x="171" y="33" width="12" height="11" rx="1.5" fill="#0ea5e9" fill-opacity="0.64"/>
               </g>
-              <rect x="191" y="70" width="14" height="11" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
-              <rect x="210" y="69" width="18" height="12" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
+              <rect x="138" y="50" width="18" height="9" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
+              <rect x="161" y="49" width="21" height="10" rx="1.5" fill="currentColor" fill-opacity="0.16"/>
             </g>
 
-            <!-- 4. КАССА И ЧЕК ₸ -->
+            <!-- Стрелочка перехода 2 -> 3 -->
+            <path d="M206 39 H224 M220 35 L225 39 L220 43" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Зона 3: Касса и чек ₸ -->
             <g>
-              <g class="sp-v1-rcpt">
-                <rect x="266" y="22" width="18" height="22" rx="2" fill="#ffffff" stroke="var(--accent)" stroke-width="1.4"/>
-                <line x1="270" y1="28" x2="280" y2="28" stroke="#059669" stroke-width="1.4"/>
-                <line x1="270" y1="33" x2="278" y2="33" stroke="#059669" stroke-width="1.4"/>
-                <line x1="270" y1="38" x2="281" y2="38" stroke="#059669" stroke-width="1.4"/>
+              <g class="sp-v2-rcpt">
+                <rect x="252" y="8" width="20" height="22" rx="2.5" fill="#ffffff" stroke="var(--accent)" stroke-width="1.4"/>
+                <line x1="256" y1="14" x2="268" y2="14" stroke="#059669" stroke-width="1.4"/>
+                <line x1="256" y1="19" x2="265" y2="19" stroke="#059669" stroke-width="1.4"/>
+                <line x1="256" y1="24" x2="269" y2="24" stroke="#059669" stroke-width="1.4"/>
               </g>
-              <rect x="256" y="44" width="40" height="16" rx="3" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-width="1.7"/>
-              <rect x="262" y="48" width="16" height="7" rx="1.5" fill="var(--accent)"/>
-              <path d="M252 60 H300 L302 83 H250 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.30" stroke-width="1.5"/>
-              <g class="sp-v1-coin">
-                <circle cx="294" cy="24" r="9.5" fill="var(--accent)"/>
-                <text x="294" y="28.5" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">₸</text>
+              <rect x="242" y="29" width="42" height="15" rx="3" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-width="1.6"/>
+              <rect x="248" y="33" width="17" height="6.5" rx="1.5" fill="var(--accent)"/>
+              <path d="M238 44 H288 L290 62 H236 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.4"/>
+              <g class="sp-v2-coin">
+                <circle cx="288" cy="18" r="10" fill="var(--accent)"/>
+                <text x="288" y="22.5" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="900">₸</text>
+              </g>
+            </g>
+
+            <!-- НИЖНИЙ ПЛАН: Дорога во всю ширину и НЕПРЕРЫВНО ЕДУЩАЯ ЦЕЛАЯ ГАЗЕЛЬ -->
+            <line x1="8" y1="106" x2="312" y2="106" stroke="currentColor" stroke-opacity="0.20" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="8" y1="111" x2="312" y2="111" stroke="var(--accent)" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="9 9" class="sp-v2-road"/>
+
+            <g class="sp-v2-truck">
+              <g class="sp-v2-body">
+                <!-- Фургон Газели -->
+                <rect x="0" y="72" width="44" height="26" rx="3.5" fill="var(--accent)" fill-opacity="0.15" stroke="var(--accent)" stroke-width="1.7"/>
+                <text x="22" y="88.5" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="900" font-family="monospace">SP</text>
+                <!-- Кабина Газели -->
+                <path d="M44 79 H57 L64 88 V98 H44 Z" fill="var(--accent)" fill-opacity="0.24" stroke="var(--accent)" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M48 82.5 H55 L59.5 88 H48 Z" fill="currentColor" fill-opacity="0.20"/>
+                <!-- Фара + конус света -->
+                <circle cx="64" cy="93" r="1.6" fill="var(--accent)"/>
+                <path d="M66 91 L79 87 V98 L66 95 Z" fill="var(--accent)" fill-opacity="0.20"/>
+              </g>
+              <!-- Колёса -->
+              <g class="sp-v2-wheel">
+                <circle cx="13" cy="100" r="5.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
+                <line x1="13" y1="96.5" x2="13" y2="103.5" stroke="var(--accent)" stroke-width="1.2"/>
+                <line x1="9.5" y1="100" x2="16.5" y2="100" stroke="var(--accent)" stroke-width="1.2"/>
+              </g>
+              <g class="sp-v2-wheel">
+                <circle cx="53" cy="100" r="5.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
+                <line x1="53" y1="96.5" x2="53" y2="103.5" stroke="var(--accent)" stroke-width="1.2"/>
+                <line x1="49.5" y1="100" x2="56.5" y2="100" stroke="var(--accent)" stroke-width="1.2"/>
               </g>
             </g>
           </svg>
