@@ -2,6 +2,7 @@
 
 const STORAGE_KEY = 'sp_dir_pin_v1';
 const PROMPT_PREFIX = 'sp_dir_pin_prompt_';
+const SESSION_UNLOCK_KEY = 'sp_dir_pin_unlocked_v1';
 const PIN_LEN = 4;
 const PBKDF2_ITERATIONS = 120000;
 const SOFT_LOCK_ATTEMPTS = 5;
@@ -99,11 +100,45 @@ export function markPinPromptHandled(userId) {
   } catch (_) {}
 }
 
+export function markSessionUnlocked(userId) {
+  if (!userId) return;
+  try {
+    sessionStorage.setItem(SESSION_UNLOCK_KEY, JSON.stringify({ uid: userId, at: Date.now() }));
+  } catch (_) {}
+}
+
+export function clearSessionUnlocked() {
+  try {
+    sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+  } catch (_) {}
+}
+
+export function isSessionUnlocked(userId) {
+  if (!userId) return false;
+  try {
+    const raw = sessionStorage.getItem(SESSION_UNLOCK_KEY);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    if (!obj || obj.uid !== userId) return false;
+    const navEntry = window.performance?.getEntriesByType?.('navigation')?.[0];
+    const isReload = navEntry ? navEntry.type === 'reload' : (window.performance?.navigation?.type === 1);
+    if (isReload) return true;
+    const rec = getPinConfig(userId);
+    const limitSec = rec && typeof rec.autoLockSec === 'number' ? rec.autoLockSec : 60;
+    if (limitSec < 0) return true;
+    const elapsedSec = (Date.now() - (Number(obj.at) || 0)) / 1000;
+    return elapsedSec >= 0 && elapsedSec < Math.max(15, limitSec);
+  } catch (_) {
+    return false;
+  }
+}
+
 export function clearPinForUser(userId, clearPrompt = false) {
   const rec = readRecord();
   if (!rec || !userId || !rec.userId || rec.userId === userId) {
     writeRecord(null);
   }
+  clearSessionUnlocked();
   if (clearPrompt && userId) {
     try { localStorage.removeItem(PROMPT_PREFIX + userId); } catch (_) {}
   }
@@ -128,6 +163,7 @@ export async function savePin(userId, pin, autoLockSec = 60) {
     updatedAt: new Date().toISOString(),
   });
   markPinPromptHandled(userId);
+  markSessionUnlocked(userId);
 }
 
 export function setPinAutoLock(userId, seconds) {
@@ -366,6 +402,7 @@ export function createPinController({
       if (mode === 'unlock') {
         const res = await verifyPin(uid, entered);
         if (res.ok) {
+          markSessionUnlocked(uid);
           renderDots(false, true);
           setError('');
           await new Promise((r) => setTimeout(r, 150));
@@ -630,8 +667,19 @@ export function createPinController({
       const pairEl = document.getElementById('viewPair');
       const isSignedInView = (mainEl && !mainEl.classList.contains('hidden')) || (pairEl && !pairEl.classList.contains('hidden'));
       if (isSignedInView) {
+        clearSessionUnlocked();
         openFlow('unlock');
       }
+    }
+  });
+
+  // Обновляем метку разблокировки перед обновлением страницы (если экран НЕ заблокирован),
+  // чтобы pull-to-refresh / F5 не просили ПИН заново, но F5 на экране замка его не обходил
+  window.addEventListener('beforeunload', () => {
+    const uid = getUserId?.() || '';
+    if (!uid || mode || !hasPin(uid)) return;
+    if (isSessionUnlocked(uid)) {
+      markSessionUnlocked(uid);
     }
   });
 

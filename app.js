@@ -7,7 +7,10 @@ import {
   clearPinForUser,
   setPinAutoLock,
   getPinAutoLockLabel,
-} from './pin_lock.js?v=1.0.0';
+  isSessionUnlocked,
+  markSessionUnlocked,
+  clearSessionUnlocked,
+} from './pin_lock.js?v=1.0.1';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -644,11 +647,16 @@ function renderFinanceTab(p, st) {
           <span class="card-title">Магазины базы</span>
           <span class="pill">${f.stores_comparison.length}</span>
         </div>
-        ${f.stores_comparison.map((sc) => `
-          <div class="wf-row">
-            <span class="wf-name">${esc(sc.name)} <small style="color:var(--text-muted);">(${fmtInt(sc.checks_count)} чек.${sc.buy_value > 0 ? ` · ост. ${fmtShortMoney(sc.buy_value)}` : ''})</small></span>
-            <span class="wf-amt pos">${esc(fmtShortMoney(sc.revenue))}</span>
-          </div>`).join('')}
+        <div>
+          ${f.stores_comparison.map((sc) => `
+            <div class="store-comp-row">
+              <div class="store-comp-main">
+                <div class="store-comp-name">${esc(sc.name)}</div>
+                <div class="store-comp-meta">${fmtInt(sc.checks_count)} чек.${sc.buy_value > 0 ? ` · ост. ${esc(fmtShortMoney(sc.buy_value))}` : ''}</div>
+              </div>
+              <div class="wf-amt pos">${esc(fmtShortMoney(sc.revenue))}</div>
+            </div>`).join('')}
+        </div>
       </div>` : ''}
 
     <div class="card">
@@ -1384,8 +1392,9 @@ async function init() {
   state.session = data?.session || null;
   if (state.session) {
     const uid = currentUserId();
-    if (hasPin(uid)) {
+    if (hasPin(uid) && !isSessionUnlocked(uid)) {
       // Сразу закрываем экран замком ПИН-кода, а данные тихо подгружаем в фоне
+      clearSessionUnlocked();
       state.pendingBootView = null;
       const unlockPromise = pinCtrl.requireUnlock();
       const loadPromise = bootstrapCabinet(true, { deferShow: true });
@@ -1400,6 +1409,7 @@ async function init() {
         }
       }
     } else {
+      if (hasPin(uid)) markSessionUnlocked(uid);
       await bootstrapCabinet(true);
     }
   } else {
