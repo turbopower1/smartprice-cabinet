@@ -67,6 +67,8 @@ const state = {
   customDateTo: '',
   selectedShiftDate: '',
   inspectDayDate: '',
+  bootstrapInFlight: null,
+  lastManualRefreshAt: 0,
 };
 
 let pinCtrl = null;
@@ -392,22 +394,64 @@ function sharedPayloadFor(st, fallbackPayload) {
 
 // === ЗАГРУЗКА МАГАЗИНОВ И СНИМКОВ ===
 async function bootstrapCabinet(silent = false, opts = {}) {
+  if (state.bootstrapInFlight) {
+    return state.bootstrapInFlight;
+  }
   const deferShow = Boolean(opts?.deferShow);
   const refreshBtn = $('btnRefreshData');
   if (!silent && refreshBtn) {
     refreshBtn.classList.add('is-spinning');
+    refreshBtn.disabled = true;
   }
 
-  const uid = currentUserId();
-  let hadCache = state.stores.length > 0;
+  const run = (async () => {
+    const uid = currentUserId();
+    let hadCache = state.stores.length > 0;
 
-  // 1. Мгновенный рендер из локального кэша (0 мс на iPhone и Android)
-  if (!hadCache && uid) {
-    const cached = loadCabinetCache(uid);
-    if (cached && cached.stores.length > 0) {
-      state.user = cached.user || { id: uid, email: state.session?.user?.email || '' };
-      state.stores = cached.stores;
-      hadCache = true;
+    // 1. Мгновенный рендер из локального кэша (0 мс на iPhone и Android)
+    if (!hadCache && uid) {
+      const cached = loadCabinetCache(uid);
+      if (cached && cached.stores.length > 0) {
+        state.user = cached.user || { id: uid, email: state.session?.user?.email || '' };
+        state.stores = cached.stores;
+        hadCache = true;
+        $('accountEmailLabel').textContent = state.user.email || '';
+        $('pairUserEmail').textContent = state.user.email || '';
+        renderPinSettingsBlock();
+
+        const savedId = localStorage.getItem('sp_dir_store_id');
+        const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
+        state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
+
+        if (!state.pendingDeepCode) {
+          renderMain();
+          if (deferShow) {
+            state.pendingBootView = 'viewMain';
+          } else {
+            showView('viewMain');
+          }
+        }
+      }
+    }
+
+    try {
+      const knownHashes = buildKnownHashes(state.stores);
+      const data = await callEdge('director-access', {
+        action: 'bootstrap',
+        known_hashes: knownHashes,
+      }, true);
+      state.user = data.user || { id: uid, email: state.session?.user?.email || '' };
+      const incomingStores = Array.isArray(data.stores) ? data.stores : [];
+      state.stores = mergeIncomingStores(state.stores, incomingStores);
+      saveCabinetCache(currentUserId(), state.user, state.stores);
+      if (!silent) {
+        state.lastManualRefreshAt = Date.now();
+        if (data.cache_stats) {
+          if (data.cache_stats.miss > 0) showToast('Данные обновлены');
+          else if (data.cache_stats.hit > 0) showToast('Данные актуальны');
+        }
+      }
+
       $('accountEmailLabel').textContent = state.user.email || '';
       $('pairUserEmail').textContent = state.user.email || '';
       renderPinSettingsBlock();
@@ -416,90 +460,64 @@ async function bootstrapCabinet(silent = false, opts = {}) {
       const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
       state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
 
-      if (!state.pendingDeepCode) {
-        renderMain();
-        if (deferShow) {
-          state.pendingBootView = 'viewMain';
-        } else {
-          showView('viewMain');
+      if (state.stores.length === 0) {
+        $('btnPairBack').classList.add('hidden');
+        if (state.pendingDeepCode) {
+          $('pairCodeInput').value = state.pendingDeepCode;
         }
+        if (deferShow) {
+          state.pendingBootView = 'viewPair';
+        } else {
+          showView('viewPair');
+        }
+        return;
       }
-    }
-  }
 
-  try {
-    const knownHashes = buildKnownHashes(state.stores);
-    const data = await callEdge('director-access', {
-      action: 'bootstrap',
-      known_hashes: knownHashes,
-    }, true);
-    state.user = data.user || { id: uid, email: state.session?.user?.email || '' };
-    const incomingStores = Array.isArray(data.stores) ? data.stores : [];
-    state.stores = mergeIncomingStores(state.stores, incomingStores);
-    saveCabinetCache(currentUserId(), state.user, state.stores);
-    if (!silent && data.cache_stats) {
-      if (data.cache_stats.miss > 0) showToast('Данные обновлены');
-      else if (data.cache_stats.hit > 0) showToast('Данные актуальны');
-    }
-
-    $('accountEmailLabel').textContent = state.user.email || '';
-    $('pairUserEmail').textContent = state.user.email || '';
-    renderPinSettingsBlock();
-
-    const savedId = localStorage.getItem('sp_dir_store_id');
-    const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
-    state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
-
-    if (state.stores.length === 0) {
-      $('btnPairBack').classList.add('hidden');
+      // Если открыли по QR-ссылке с кодом нового магазина — открываем привязку
       if (state.pendingDeepCode) {
         $('pairCodeInput').value = state.pendingDeepCode;
+        $('btnPairBack').classList.remove('hidden');
+        if (deferShow) {
+          state.pendingBootView = 'viewPair';
+        } else {
+          showView('viewPair');
+        }
+        return;
       }
-      if (deferShow) {
-        state.pendingBootView = 'viewPair';
-      } else {
-        showView('viewPair');
-      }
-      return;
-    }
 
-    // Если открыли по QR-ссылке с кодом нового магазина — открываем привязку
-    if (state.pendingDeepCode) {
-      $('pairCodeInput').value = state.pendingDeepCode;
-      $('btnPairBack').classList.remove('hidden');
+      renderMain();
       if (deferShow) {
-        state.pendingBootView = 'viewPair';
+        state.pendingBootView = 'viewMain';
       } else {
-        showView('viewPair');
+        showView('viewMain');
+        // После первого успешного входа предлагаем установить ПИН-код (или пропустить)
+        const activeUid = currentUserId();
+        if (activeUid && pinCtrl && !hasPin(activeUid) && !wasPinPromptHandled(activeUid) && !pinCtrl.isActive()) {
+          pinCtrl.promptOnboardingSetup();
+        }
       }
-      return;
+    } catch (e) {
+      if (/сессия|авторизац/i.test(localizeError(e))) {
+        pinCtrl?.cancelIfOpen();
+        state.pendingBootView = null;
+        showView('viewAuth');
+        setNotice('authNotice', localizeError(e, 'Сессия истекла. Войдите заново.'), true);
+      } else if (hadCache) {
+        showToast('Офлайн · показан сохранённый снимок');
+      } else {
+        showToast(localizeError(e, 'Ошибка загрузки данных'));
+      }
+    } finally {
+      state.bootstrapInFlight = null;
+      if (refreshBtn) {
+        refreshBtn.classList.remove('is-spinning');
+        refreshBtn.disabled = false;
+      }
     }
+  })();
 
-    renderMain();
-    if (deferShow) {
-      state.pendingBootView = 'viewMain';
-    } else {
-      showView('viewMain');
-      // После первого успешного входа предлагаем установить ПИН-код (или пропустить)
-      const activeUid = currentUserId();
-      if (activeUid && pinCtrl && !hasPin(activeUid) && !wasPinPromptHandled(activeUid) && !pinCtrl.isActive()) {
-        pinCtrl.promptOnboardingSetup();
-      }
-    }
-  } catch (e) {
-    if (/сессия|авторизац/i.test(localizeError(e))) {
-      pinCtrl?.cancelIfOpen();
-      state.pendingBootView = null;
-      showView('viewAuth');
-      setNotice('authNotice', localizeError(e, 'Сессия истекла. Войдите заново.'), true);
-    } else if (hadCache) {
-      showToast('Офлайн · показан сохранённый снимок');
-    } else {
-      showToast(localizeError(e, 'Ошибка загрузки данных'));
-    }
-  } finally {
-    if (refreshBtn) refreshBtn.classList.remove('is-spinning');
-  }
+  state.bootstrapInFlight = run;
+  return run;
 }
 
 function activeStore() {
@@ -1770,6 +1788,7 @@ function bindEvents() {
     state.user = null;
     state.stores = [];
     state.pendingBootView = null;
+    state.lastManualRefreshAt = 0;
     $('modalStores').classList.add('hidden');
     $('modalAccess').classList.add('hidden');
     $('formVerifyOtp').classList.add('hidden');
@@ -1907,7 +1926,17 @@ function bindEvents() {
     };
   });
 
-  $('btnRefreshData').onclick = () => bootstrapCabinet(false);
+  const REFRESH_COOLDOWN_MS = 15_000;
+  $('btnRefreshData').onclick = () => {
+    if (state.bootstrapInFlight) return;
+    const elapsed = Date.now() - (state.lastManualRefreshAt || 0);
+    if (elapsed < REFRESH_COOLDOWN_MS) {
+      const left = Math.max(1, Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000));
+      showToast(`Данные только что проверены (повтор через ${left} сек)`);
+      return;
+    }
+    bootstrapCabinet(false);
+  };
 
   $('btnStorePicker').onclick = () => {
     const wrap = $('storesListWrap');
