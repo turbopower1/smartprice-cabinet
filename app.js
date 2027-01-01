@@ -37,12 +37,13 @@ import {
   getAllStoresMonthOpexTotal,
 } from './store_switcher.js?v=1.0.1';
 
-// Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
-const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
+// Публичный шлюз Smart Price API (прокси Cloudflare -> Supabase; секретов в клиенте нет — вся защита на RLS и Edge Functions)
+const SUPABASE_URL = 'https://api.smartpricekz.com';
 const SUPABASE_ANON_KEY = 'sb_publishable_a2JDGNSpDHIpVQ0iBKZcSw_r21oid80';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
+    storageKey: 'sb-aiaqovlpfkdzgvwibvtv-auth-token',
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
