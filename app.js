@@ -20,6 +20,11 @@ import {
   buildStoreAiContext,
   renderSummaryTab,
 } from './ai_summary.js?v=1.0.1';
+import {
+  infoBtn,
+  initDirectorInfoTooltips,
+  closeDirectorInfoTooltip,
+} from './info_tooltips.js?v=1.0.0';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -619,6 +624,64 @@ function renderBankFillBars(banks, isShift = false) {
   }).join('')}</div>`;
 }
 
+function renderBuySellFillBars(bvs) {
+  const purchased = Math.max(0, Number(bvs?.purchased) || 0);
+  const soldCost = Math.max(0, Number(bvs?.sold_cost) || 0);
+  const total = purchased + soldCost;
+  const maxVal = Math.max(1, purchased, soldCost);
+  const buyShare = total > 0 ? (purchased / total) * 100 : 0;
+  const sellShare = total > 0 ? (soldCost / total) * 100 : 0;
+  const buyFill = purchased > 0 ? Math.max(8, Math.min(92, (purchased / maxVal) * 86)) : 0;
+  const sellFill = soldCost > 0 ? Math.max(8, Math.min(92, (soldCost / maxVal) * 86)) : 0;
+  const diff = purchased - soldCost;
+  const diffCls = diff > 0 ? 'warn' : (diff < 0 ? 'pos' : '');
+  const diffPrefix = diff > 0 ? '+' : (diff < 0 ? '−' : '');
+
+  const buyIco = `<span class="user-ico-badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>
+    </svg>
+  </span>`;
+  const sellIco = `<span class="user-ico-badge" style="background:rgba(16,185,129,0.16);color:#10b981;">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 21V9"/><path d="m17 14-5-5-5 5"/><path d="M5 4h14"/>
+    </svg>
+  </span>`;
+
+  return `
+    <div class="fill-bar-list">
+      <div class="fill-bar-row">
+        <div class="fill-bar-bg" style="width:${buyFill.toFixed(1)}%;background:#38bdf8;"></div>
+        <div class="fill-bar-left">
+          ${buyIco}
+          <div class="fill-bar-main">
+            <div class="fill-bar-name">Закуплено</div>
+            <div class="fill-bar-meta">Приходы от поставщиков</div>
+          </div>
+        </div>
+        <div class="fill-bar-right">
+          <div class="fill-bar-amt">${esc(fmtMoney(purchased))}</div>
+          <div class="fill-bar-sub-right" style="color:#38bdf8;">${esc(fmtPct(buyShare))}</div>
+        </div>
+      </div>
+      <div class="fill-bar-row">
+        <div class="fill-bar-bg" style="width:${sellFill.toFixed(1)}%;background:#10b981;"></div>
+        <div class="fill-bar-left">
+          ${sellIco}
+          <div class="fill-bar-main">
+            <div class="fill-bar-name">Продано (в закупке)</div>
+            <div class="fill-bar-meta">Себестоимость продаж</div>
+          </div>
+        </div>
+        <div class="fill-bar-right">
+          <div class="fill-bar-amt">${esc(fmtMoney(soldCost))}</div>
+          <div class="fill-bar-sub-right" style="color:#10b981;">${esc(fmtPct(sellShare))}</div>
+        </div>
+      </div>
+    </div>
+    ${total > 0 ? `<div class="bvs-diff-foot"><span>Изменение склада за период</span><strong class="${diffCls}">${diffPrefix}${esc(fmtMoney(Math.abs(diff)))}</strong></div>` : ''}`;
+}
+
 function renderCashierFillBars(cashiers, showStatus = true) {
   const list = Array.isArray(cashiers) ? cashiers : [];
   if (!list.length) return '';
@@ -852,6 +915,7 @@ function syncCustomDateControls(st) {
 
 // === РЕНДЕР ОСНОВНОГО КАБИНЕТА ===
 function renderMain() {
+  closeDirectorInfoTooltip();
   const st = activeStore();
   if (!st) return;
 
@@ -1009,7 +1073,6 @@ function renderCustomDateFinance(st, profitHidden) {
     <div class="card">
       <div class="card-head">
         <span class="card-title">По дням (${slice.length})</span>
-        <span class="pill">Клик — открыть смену</span>
       </div>
       <div>
         ${daysRows.map((d) => `
@@ -1102,8 +1165,7 @@ function renderFinanceTab(p, st) {
     : '<div class="empty-box" style="padding:10px 0;">Категории появятся после обновления среза продаж.</div>';
 
   const bvs = f.buy_sell || {};
-  const totalBvs = Math.max(1, (Number(bvs.purchased) || 0) + (Number(bvs.sold_cost) || 0));
-  const buyPct = Math.round(((Number(bvs.purchased) || 0) / totalBvs) * 100);
+  const buySellHtml = renderBuySellFillBars(bvs);
 
   const netRevVal = Number(f.net_revenue) || 0;
   const cogsVal = Math.max(0, Number(f.cost_of_goods) || 0);
@@ -1116,7 +1178,7 @@ function renderFinanceTab(p, st) {
   return `
     <div class="card hero-card">
       <div class="card-head">
-        <span class="card-title">Чистая выручка (${p.meta?.days || 30} дн.)</span>
+        <span class="card-title"><span>Чистая выручка (${p.meta?.days || 30} дн.)</span>${infoBtn('fin_net_rev', 'Пояснение: Чистая выручка')}</span>
         <span class="pill ok">${fmtInt(f.checks_count)} чеков</span>
       </div>
       <div class="hero-money">${esc(fmtMoney(f.net_revenue))}</div>
@@ -1132,19 +1194,19 @@ function renderFinanceTab(p, st) {
     ` : `
       <div class="kpi-grid-2">
         <div class="kpi-box">
-          <span class="kpi-lbl">Валовая прибыль</span>
+          <span class="kpi-lbl"><span>Валовая прибыль</span>${infoBtn('fin_gross_profit', 'Пояснение: Валовая прибыль')}</span>
           <span class="kpi-val ${grossProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.gross_profit))}</span>
           <span class="kpi-sub">Маржа ${fmtMetricChip(f.gross_margin_pct)}</span>
         </div>
         <div class="kpi-box">
-          <span class="kpi-lbl">Чистая прибыль</span>
+          <span class="kpi-lbl"><span>Чистая прибыль</span>${infoBtn('fin_net_profit', 'Пояснение: Чистая прибыль')}</span>
           <span class="kpi-val ${netProfitVal >= 0 ? 'pos' : 'neg'}">${esc(fmtShortMoney(f.net_profit))}</span>
           <span class="kpi-sub">Рентаб. ${fmtMetricChip(f.net_margin_pct)}</span>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="card-title">Воронка прибыли</span></div>
+        <div class="card-head"><span class="card-title"><span>Воронка прибыли</span>${infoBtn('fin_waterfall', 'Пояснение: Воронка прибыли')}</span></div>
         <div class="wf-steps">
           <div class="wf-step">
             <div class="wf-step-left">
@@ -1212,7 +1274,7 @@ function renderFinanceTab(p, st) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Способы оплаты</span>
+        <span class="card-title"><span>Способы оплаты</span>${infoBtn('fin_payments', 'Пояснение: Способы оплаты')}</span>
         <span class="pill ok">Безнал ${esc(fmtPct(f.non_cash_pct))}</span>
       </div>
       ${banksHtml}
@@ -1238,19 +1300,15 @@ function renderFinanceTab(p, st) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Закупки и продажи</span>
+        <span class="card-title"><span>Закупки и продажи</span>${infoBtn('fin_buy_sell', 'Пояснение: Закупки и продажи')}</span>
         <span class="pill ${bvs.status === 'overstock' ? 'warn' : 'ok'}">${bvs.status === 'overstock' ? 'Затоваривание' : (bvs.status === 'destock' ? 'Распродажа' : 'Баланс')}</span>
       </div>
-      <div class="bar-top" style="font-size:12px;">
-        <span>Закуплено: <strong>${esc(fmtShortMoney(bvs.purchased))}</strong></span>
-        <span style="color:var(--accent);">Продано: <strong>${esc(fmtShortMoney(bvs.sold_cost))}</strong></span>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${buyPct}%; background:var(--blue);"></div></div>
+      ${buySellHtml}
     </div>
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Прибыль по категориям</span>
+        <span class="card-title"><span>Прибыль по категориям</span>${infoBtn('fin_categories', 'Пояснение: Прибыль по категориям')}</span>
         <span class="pill">${cats.length} кат.</span>
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">${catsHtml}</div>
@@ -1258,7 +1316,7 @@ function renderFinanceTab(p, st) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Контроль кассиров</span>
+        <span class="card-title"><span>Контроль кассиров</span>${infoBtn('fin_cashiers', 'Пояснение: Контроль кассиров')}</span>
         <span class="pill">${cashiers.length}</span>
       </div>
       <div>${cashiersHtml}</div>
@@ -1326,7 +1384,7 @@ function renderShiftsTab(p, st) {
     bodyHtml = `
       <div class="card hero-card">
         <div class="card-head">
-          <span class="card-title">Смена за ${esc(fmtYmd(sh.shift_date))}</span>
+          <span class="card-title"><span>Смена за ${esc(fmtYmd(sh.shift_date))}</span>${infoBtn('shift_summary', 'Пояснение: Отчёт по смене')}</span>
           ${sh.prev_week_delta_pct !== null && sh.prev_week_delta_pct !== undefined ? `<span class="pill ${sh.prev_week_delta_pct >= 0 ? 'ok' : 'bad'}">${sh.prev_week_delta_pct >= 0 ? '+' : ''}${esc(fmtPct(sh.prev_week_delta_pct))} к прошл. нед.</span>` : '<span class="pill ok">Полный отчёт</span>'}
         </div>
         <div class="hero-money">${esc(fmtMoney(sh.net_revenue))}</div>
@@ -1500,7 +1558,7 @@ function renderErrorsTab(p) {
           <div class="ring-val" style="color:${ringColor};">${score}<small>из 100</small></div>
         </div>
         <div style="flex:1; min-width:0;">
-          <div style="font-size:14px; font-weight:800;">Индекс чистоты базы 1С</div>
+          <div class="purity-title-row"><span>Индекс чистоты базы 1С</span>${infoBtn('err_purity', 'Пояснение: Индекс чистоты базы 1С')}</div>
           <div style="font-size:12px; color:var(--text-sec); margin-top:2px;">
             Критично: <strong style="color:var(--danger);">${fmtInt(e.critical_count)}</strong> ·
             Касса: <strong style="color:var(--warn);">${fmtInt(e.important_count)}</strong> ·
@@ -1554,22 +1612,22 @@ function renderStockTab(p) {
   return `
     <div class="kpi-grid-2">
       <div class="kpi-box">
-        <span class="kpi-lbl">Товаров в базе</span>
+        <span class="kpi-lbl"><span>Товаров в базе</span>${infoBtn('ops_sku_turnover', 'Пояснение: Товаров в базе')}</span>
         <span class="kpi-val">${fmtInt(s.total_sku)}</span>
         <span class="kpi-sub">Оборач. ${s.turnover_days ? `${s.turnover_days} дн.` : '—'}</span>
       </div>
       <div class="kpi-box">
-        <span class="kpi-lbl">Остаток в закупе</span>
+        <span class="kpi-lbl"><span>Остаток в закупе</span>${infoBtn('ops_stock_value', 'Пояснение: Остаток в закупе')}</span>
         <span class="kpi-val pos">${esc(fmtShortMoney(s.stock_buy_value || s.total_stock_value))}</span>
         <span class="kpi-sub">Розница ${esc(fmtShortMoney(s.total_stock_value))}</span>
       </div>
       <div class="kpi-box">
-        <span class="kpi-lbl">Неликвиды</span>
+        <span class="kpi-lbl"><span>Неликвиды</span>${infoBtn('ops_dead_stock', 'Пояснение: Неликвиды')}</span>
         <span class="kpi-val neg">${esc(fmtShortMoney(s.dead_stock_total_value))}</span>
         <span class="kpi-sub">${fmtInt(s.dead_stock_count)} позиций</span>
       </div>
       <div class="kpi-box">
-        <span class="kpi-lbl">Очередь ценников</span>
+        <span class="kpi-lbl"><span>Очередь ценников</span>${infoBtn('ops_price_sla', 'Пояснение: Очередь ценников')}</span>
         <span class="kpi-val ${s.price_sla_overdue > 0 ? 'neg' : 'pos'}">${fmtInt(s.price_sla_pending)}</span>
         <span class="kpi-sub">Просрочено >1ч: ${fmtInt(s.price_sla_overdue)}</span>
       </div>
@@ -1578,7 +1636,7 @@ function renderStockTab(p) {
     ${Array.isArray(s.warehouses_stock) && s.warehouses_stock.length > 0 ? `
       <div class="card">
         <div class="card-head">
-          <span class="card-title">Оценка остатков по складам</span>
+          <span class="card-title"><span>Оценка остатков по складам</span>${infoBtn('ops_warehouses_stock', 'Пояснение: Оценка остатков по складам')}</span>
           <span class="pill ok">${s.warehouses_stock.length} скл.</span>
         </div>
         <div>
@@ -1599,7 +1657,7 @@ function renderStockTab(p) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Срочно заканчиваются хиты</span>
+        <span class="card-title"><span>Срочно заканчиваются хиты</span>${infoBtn('ops_low_hot', 'Пояснение: Срочно заканчиваются хиты')}</span>
         <span class="pill warn">${lowHot.length}</span>
       </div>
       ${lowHot.length ? `<div>${lowHot.map((it) => {
@@ -1626,7 +1684,7 @@ function renderStockTab(p) {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">ТОП замороженных неликвидов</span>
+        <span class="card-title"><span>ТОП замороженных неликвидов</span>${infoBtn('ops_dead_top', 'Пояснение: ТОП замороженных неликвидов')}</span>
         <span class="pill bad">${deadTop.length}</span>
       </div>
       ${deadTop.length ? `<div>${deadTop.map((it) => `
@@ -1642,7 +1700,7 @@ function renderStockTab(p) {
     </div>
 
     <div class="card">
-      <div class="card-head"><span class="card-title">Работа ТСД и гигиена</span></div>
+      <div class="card-head"><span class="card-title"><span>Работа ТСД и гигиена</span>${infoBtn('ops_tsd_hygiene', 'Пояснение: Работа ТСД и гигиена')}</span></div>
       <div class="wf-row"><span class="wf-name">Документов с ТСД</span><span class="wf-amt">${fmtInt(s.tsd_docs)} (${fmtInt(s.tsd_lines)} стр.)</span></div>
       <div class="wf-row"><span class="wf-name">Отрицательные остатки</span><span class="wf-amt ${s.negative_stock > 0 ? 'neg' : ''}">${fmtInt(s.negative_stock)}</span></div>
       <div class="wf-row"><span class="wf-name">Без штрихкода</span><span class="wf-amt">${fmtInt(s.no_barcode)}</span></div>
@@ -2393,6 +2451,7 @@ async function finishSplashAndShow(viewName) {
 
 async function init() {
   applyTheme(localStorage.getItem('sp_dir_theme') || 'dark');
+  initDirectorInfoTooltips();
   setupPwaHints();
   bindEvents();
 
