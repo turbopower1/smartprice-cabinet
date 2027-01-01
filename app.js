@@ -331,7 +331,7 @@ function setupPwaHints() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
-    $('pwaInstallText').innerHTML = '<strong>Установить иконку Smart Price</strong> на рабочий стол телефона (в 1 тап).';
+    $('pwaInstallText').innerHTML = '<strong>Установить иконку Smart Price</strong> на рабочий стол телефона.';
     $('btnPwaInstallNow').classList.remove('hidden');
     $('pwaInstallBanner').classList.remove('hidden');
   });
