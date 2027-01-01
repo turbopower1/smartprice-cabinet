@@ -339,41 +339,52 @@ function mergeErrorsAndStock(stores, consolidated30dCogs) {
   const lowHot = [];
   const deadTop = [];
 
+  let errorSourceCount = 0;
+  for (const st of stores) {
+    const shared = getSharedPayload(st);
+    if (shared && shared.errors && typeof shared.errors === 'object' && Object.keys(shared.errors).length > 0) {
+      errorSourceCount += 1;
+    }
+  }
+
   for (const st of stores) {
     const storeName = String(st?.store_name || 'Магазин').trim();
     const shared = getSharedPayload(st);
     if (!shared) continue;
 
-    const e = shared.errors || {};
+    const hasErrors = Boolean(shared.errors && typeof shared.errors === 'object' && Object.keys(shared.errors).length > 0);
+    const e = hasErrors ? shared.errors : null;
     const s = shared.stock || {};
 
-    // Errors
-    critCount += Math.round(num(e.critical_count, 0));
-    impCount += Math.round(num(e.important_count, 0));
-    hygCount += Math.round(num(e.hygiene_count, 0));
-    critImpact = round2(critImpact + num(e.critical_impact_kzt, 0));
-    if (e.counts && typeof e.counts === 'object') {
-      for (const k of ERROR_COUNT_KEYS) {
-        counts[k] += Math.round(num(e.counts[k], 0));
+    // Errors (учитываем строго те магазины, у которых есть свой блок errors — без 3x дубля на одной базе 1С)
+    if (e) {
+      critCount += Math.round(num(e.critical_count, 0));
+      impCount += Math.round(num(e.important_count, 0));
+      hygCount += Math.round(num(e.hygiene_count, 0));
+      critImpact = round2(critImpact + num(e.critical_impact_kzt, 0));
+      if (e.counts && typeof e.counts === 'object') {
+        for (const k of ERROR_COUNT_KEYS) {
+          counts[k] += Math.round(num(e.counts[k], 0));
+        }
       }
-    }
-    if (e.health_score !== undefined && e.health_score !== null && Number.isFinite(Number(e.health_score))) {
-      const w = Math.max(1, num(s.total_sku, 1));
-      healthWeightSum += w;
-      healthWeightedVal += num(e.health_score, 0) * w;
-    }
-    if (Array.isArray(e.top_items)) {
-      for (const it of e.top_items) {
-        const t = String(it?.type || 'other');
-        if (!errItemsByType.has(t)) errItemsByType.set(t, []);
-        errItemsByType.get(t).push({
-          ...it,
-          store_name: storeName,
-        });
+      if (e.health_score !== undefined && e.health_score !== null && Number.isFinite(Number(e.health_score))) {
+        const w = Math.max(1, num(s.total_sku, 1));
+        healthWeightSum += w;
+        healthWeightedVal += num(e.health_score, 0) * w;
+      }
+      if (Array.isArray(e.top_items)) {
+        for (const it of e.top_items) {
+          const t = String(it?.type || 'other');
+          if (!errItemsByType.has(t)) errItemsByType.set(t, []);
+          errItemsByType.get(t).push({
+            ...it,
+            ...(errorSourceCount >= 2 ? { store_name: storeName } : {}),
+          });
+        }
       }
     }
 
-    // Stock
+    // Stock (по-магазинные показатели суммируем; общебазовые счётчики ТСД/SLA/Без ШК не дублируем по дочерним магазинам)
     const skuCnt = Math.round(num(s.total_sku, 0));
     const buyVal = num(s.stock_buy_value, 0);
     const retVal = num(s.total_stock_value ?? s.stock_retail_value, 0);
@@ -382,12 +393,14 @@ function mergeErrorsAndStock(stores, consolidated30dCogs) {
     stockRetailVal = round2(stockRetailVal + retVal);
     deadCount += Math.round(num(s.dead_stock_count, 0));
     deadVal = round2(deadVal + num(s.dead_stock_total_value, 0));
-    slaPending += Math.round(num(s.price_sla_pending, 0));
-    slaOverdue += Math.round(num(s.price_sla_overdue, 0));
-    tsdDocs += Math.round(num(s.tsd_docs, 0));
-    tsdLines += Math.round(num(s.tsd_lines, 0));
     negStock += Math.round(num(s.negative_stock, 0));
-    noBarcode += Math.round(num(s.no_barcode, 0));
+    if (!s.base_wide_shared) {
+      slaPending += Math.round(num(s.price_sla_pending, 0));
+      slaOverdue += Math.round(num(s.price_sla_overdue, 0));
+      tsdDocs += Math.round(num(s.tsd_docs, 0));
+      tsdLines += Math.round(num(s.tsd_lines, 0));
+      noBarcode += Math.round(num(s.no_barcode, 0));
+    }
 
     if (num(s.turnover_days, 0) > 0) {
       const tw = Math.max(1, buyVal || retVal || 1);

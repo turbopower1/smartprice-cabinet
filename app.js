@@ -35,7 +35,7 @@ import {
   buildAllStoresVirtualStore,
   getStoreQuickRevenue,
   getAllStoresMonthOpexTotal,
-} from './store_switcher.js?v=1.0.0';
+} from './store_switcher.js?v=1.0.1';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -438,16 +438,42 @@ function mergeIncomingStores(prevStores, nextStores) {
   });
 }
 
+function extractParentBaseKey(st, payload) {
+  const hub = String(st?.hub_id || '').trim().toUpperCase();
+  const metaParent = String(payload?.meta?.parent_base_id || '').trim();
+  const rawBase = String(st?.base_id || payload?.meta?.base_id || 'default').trim();
+  const baseKey = metaParent || rawBase.split('__sh_')[0] || 'default';
+  return `${hub}:${baseKey}`;
+}
+
 function sharedPayloadFor(st, fallbackPayload) {
   const snaps = st?.snapshots || {};
+  let baseShared = null;
   if (snaps['30d']?.payload && (snaps['30d'].payload.errors || snaps['30d'].payload.stock)) {
-    return snaps['30d'].payload;
+    baseShared = snaps['30d'].payload;
+  } else {
+    for (const key of ['30d', '90d', '180d', '14d', '7d']) {
+      const p = snaps[key]?.payload;
+      if (p && (p.errors || p.stock)) {
+        baseShared = p;
+        break;
+      }
+    }
   }
-  for (const key of ['30d', '90d', '180d', '14d', '7d']) {
-    const p = snaps[key]?.payload;
-    if (p && (p.errors || p.stock)) return p;
+  baseShared = baseShared || fallbackPayload || {};
+  // Если в мульти-магазинной базе 1С блок «Ошибки 1С» прикреплён только к 1-му магазину (без 3x дубля),
+  // подтягиваем его бесшовно с соседнего магазина той же базы 1С.
+  if (!baseShared.errors && st && !st.is_all_stores && state.stores.length >= 2) {
+    const myKey = extractParentBaseKey(st, baseShared);
+    for (const sib of state.stores) {
+      if (!sib || sib.store_id === st.store_id) continue;
+      const sibP = sib.snapshots?.['30d']?.payload || Object.values(sib.snapshots || {}).find((x) => x?.payload?.errors)?.payload;
+      if (sibP?.errors && extractParentBaseKey(sib, sibP) === myKey) {
+        return { ...baseShared, errors: sibP.errors };
+      }
+    }
   }
-  return fallbackPayload || {};
+  return baseShared;
 }
 
 // === ЗАГРУЗКА МАГАЗИНОВ И СНИМКОВ ===
@@ -685,6 +711,13 @@ function renderStoreSwitcher(st) {
   if (!wrap || !nameEl || !cntEl || !menu) return;
 
   const isMulti = state.stores.length >= 2;
+  // Если подключён только 1 магазин — вообще скрываем выбор магазина в шапке
+  wrap.classList.toggle('hidden', !isMulti);
+  if (!isMulti) {
+    closeStoreSwitcher();
+    return;
+  }
+
   if (icoEl) icoEl.innerHTML = st.is_all_stores ? SVG_ALL_STORES_ICO : SVG_STORE_ICO;
   nameEl.textContent = st.store_name || 'Магазин';
   cntEl.textContent = String(state.stores.length);
