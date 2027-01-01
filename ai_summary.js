@@ -218,6 +218,11 @@ export function buildStoreAiContext(p, shared, st, helpers) {
     lines.push('Оплаты: ' + banks.slice(0, 6).map((b) => `${b.name || b.code}: ${fmtShortMoney(b.amount)} (${fmtPct(b.share_pct)})`).join('; '));
   }
 
+  const storesComp = Array.isArray(f.stores_comparison) ? f.stores_comparison : [];
+  if (storesComp.length >= 2) {
+    lines.push('По магазинам: ' + storesComp.map((sc) => `${sc.name}: выручка ${fmtShortMoney(sc.revenue)} (${fmtInt(sc.checks_count)} чек.${!profitHidden && sc.net_profit !== null && sc.net_profit !== undefined ? `, чист. прибыль ${fmtShortMoney(sc.net_profit)}` : ''})`).join('; '));
+  }
+
   const cats = Array.isArray(f.categories) ? f.categories.slice(0, 10) : [];
   if (cats.length) {
     lines.push('ТОП-10 категорий:');
@@ -476,7 +481,7 @@ export function renderSummaryTab({ payload, shared, store, aiConfig, aiMessages,
     <!-- 1. ПУЛЬС МАГАЗИНА -->
     <div class="card hero-card">
       <div class="card-head">
-        <span class="card-title">Пульс магазина · ${days} дн.</span>
+        <span class="card-title">${store?.is_all_stores ? 'Пульс сети' : 'Пульс магазина'} · ${days} дн.</span>
         <span class="pill ${pulseTone}">${pulseText}</span>
       </div>
       <div class="pulse-grid">

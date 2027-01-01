@@ -132,6 +132,9 @@ export function applyOpexToPayload(payload, store) {
 }
 
 export function formatOpexSettingsSummary(store, fmtShortMoney) {
+  if (store?.is_all_stores) {
+    return 'Выберите магазин в шапке для настройки';
+  }
   const cfg = store?.opex_config;
   if (!cfg || !cfg.updated_at) {
     return 'Указать аренду, ФОТ и налоги';
@@ -159,6 +162,7 @@ export function createOpexSheetController({
   getActiveStore,
   getActiveRawPayload,
   onSaved,
+  onRequireSingleStore,
   showToast,
   setNotice,
   fmtMoney,
@@ -248,6 +252,11 @@ export function createOpexSheetController({
   function open() {
     const st = getActiveStore();
     if (!st) return;
+    if (st.is_all_stores) {
+      showToast('Выберите конкретный магазин в шапке для настройки расходов');
+      if (typeof onRequireSingleStore === 'function') onRequireSingleStore();
+      return;
+    }
     if (st.role !== 'owner') {
       showToast('Редактировать расходы может только владелец магазина');
       return;

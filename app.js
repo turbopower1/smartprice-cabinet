@@ -19,7 +19,7 @@ import {
   clearAiConfig,
   buildStoreAiContext,
   renderSummaryTab,
-} from './ai_summary.js?v=1.0.1';
+} from './ai_summary.js?v=1.0.2';
 import {
   infoBtn,
   initDirectorInfoTooltips,
@@ -29,7 +29,13 @@ import {
   applyOpexToPayload,
   formatOpexSettingsSummary,
   createOpexSheetController,
-} from './opex_sheet.js?v=1.0.0';
+} from './opex_sheet.js?v=1.0.1';
+import {
+  ALL_STORES_ID,
+  buildAllStoresVirtualStore,
+  getStoreQuickRevenue,
+  getAllStoresMonthOpexTotal,
+} from './store_switcher.js?v=1.0.0';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -92,6 +98,10 @@ const state = {
   aiError: '',
   bootstrapInFlight: null,
   lastManualRefreshAt: 0,
+  storeMenuOpen: false,
+  allStoreCache: null,
+  allStoreCacheVersion: -1,
+  storesDataVersion: 0,
 };
 
 let pinCtrl = null;
@@ -286,6 +296,10 @@ function showView(name) {
 const SVG_SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const SVG_MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
 const SVG_LOCK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--text-muted);" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+const SVG_STORE_ICO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>';
+const SVG_ALL_STORES_ICO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+const SVG_CHECK_MINI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+const SVG_PLUS_MINI = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
 // === ТЕМА ===
 function applyTheme(theme) {
@@ -458,14 +472,13 @@ async function bootstrapCabinet(silent = false, opts = {}) {
       if (cached && cached.stores.length > 0) {
         state.user = cached.user || { id: uid, email: state.session?.user?.email || '' };
         state.stores = cached.stores;
+        invalidateAllStoreCache();
         hadCache = true;
         $('accountEmailLabel').textContent = state.user.email || '';
         $('pairUserEmail').textContent = state.user.email || '';
         renderPinSettingsBlock();
 
-        const savedId = localStorage.getItem('sp_dir_store_id');
-        const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
-        state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
+        state.activeStoreIdx = resolveStoreSelection(state.stores);
 
         if (!state.pendingDeepCode) {
           renderMain();
@@ -488,6 +501,7 @@ async function bootstrapCabinet(silent = false, opts = {}) {
       state.user = data.user || { id: uid, email: state.session?.user?.email || '' };
       const incomingStores = Array.isArray(data.stores) ? data.stores : [];
       state.stores = mergeIncomingStores(state.stores, incomingStores);
+      invalidateAllStoreCache();
       saveCabinetCache(currentUserId(), state.user, state.stores);
       if (!silent) {
         state.lastManualRefreshAt = Date.now();
@@ -501,9 +515,7 @@ async function bootstrapCabinet(silent = false, opts = {}) {
       $('pairUserEmail').textContent = state.user.email || '';
       renderPinSettingsBlock();
 
-      const savedId = localStorage.getItem('sp_dir_store_id');
-      const foundIdx = state.stores.findIndex((s) => s.store_id === savedId);
-      state.activeStoreIdx = foundIdx >= 0 ? foundIdx : 0;
+      state.activeStoreIdx = resolveStoreSelection(state.stores);
 
       if (state.stores.length === 0) {
         $('btnPairBack').classList.add('hidden');
@@ -565,8 +577,177 @@ async function bootstrapCabinet(silent = false, opts = {}) {
   return run;
 }
 
+function invalidateAllStoreCache() {
+  state.storesDataVersion += 1;
+  state.allStoreCache = null;
+  state.allStoreCacheVersion = -1;
+}
+
+function getAllStoresObject() {
+  if (state.stores.length < 2) return null;
+  if (state.allStoreCache && state.allStoreCacheVersion === state.storesDataVersion) {
+    return state.allStoreCache;
+  }
+  state.allStoreCache = buildAllStoresVirtualStore(state.stores);
+  state.allStoreCacheVersion = state.storesDataVersion;
+  return state.allStoreCache;
+}
+
+function resolveStoreSelection(stores) {
+  const list = Array.isArray(stores) ? stores : [];
+  if (list.length === 0) return 0;
+  if (list.length === 1) {
+    localStorage.setItem('sp_dir_store_count', '1');
+    return 0;
+  }
+  const prevCount = Number(localStorage.getItem('sp_dir_store_count') || '0');
+  const defaultInit = localStorage.getItem('sp_dir_all_default_v1') === '1';
+  const savedId = localStorage.getItem('sp_dir_store_id');
+  localStorage.setItem('sp_dir_store_count', String(list.length));
+  localStorage.setItem('sp_dir_all_default_v1', '1');
+  if (!defaultInit || prevCount < 2 || !savedId || savedId === ALL_STORES_ID) {
+    return -1;
+  }
+  const foundIdx = list.findIndex((s) => s.store_id === savedId);
+  return foundIdx >= 0 ? foundIdx : -1;
+}
+
 function activeStore() {
-  return state.stores[state.activeStoreIdx] || null;
+  if (state.stores.length >= 2 && state.activeStoreIdx === -1) {
+    return getAllStoresObject();
+  }
+  return state.stores[state.activeStoreIdx] || state.stores[0] || null;
+}
+
+function closeStoreSwitcher() {
+  state.storeMenuOpen = false;
+  $('storeSwitcherMenu')?.classList.add('hidden');
+  const btn = $('btnStoreSwitcher');
+  if (btn) {
+    btn.classList.remove('is-open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function openStoreSwitcher() {
+  const menu = $('storeSwitcherMenu');
+  const btn = $('btnStoreSwitcher');
+  if (!menu || !btn) return;
+  closeDirectorInfoTooltip();
+  state.storeMenuOpen = true;
+  menu.classList.remove('hidden');
+  btn.classList.add('is-open');
+  btn.setAttribute('aria-expanded', 'true');
+}
+
+function toggleStoreSwitcher() {
+  if (state.storeMenuOpen) closeStoreSwitcher();
+  else openStoreSwitcher();
+}
+
+function openPairAddStore() {
+  closeStoreSwitcher();
+  $('modalStores')?.classList.add('hidden');
+  $('pairCodeInput').value = '';
+  setNotice('pairNotice', '', false);
+  $('btnPairBack').classList.remove('hidden');
+  showView('viewPair');
+}
+
+function selectStoreById(storeId) {
+  if (storeId === ALL_STORES_ID && state.stores.length >= 2) {
+    state.activeStoreIdx = -1;
+  } else {
+    const idx = state.stores.findIndex((s) => s.store_id === storeId);
+    if (idx < 0) return;
+    state.activeStoreIdx = idx;
+  }
+  state.expandedCats.clear();
+  state.insightAnswer = '';
+  state.aiMessages = [];
+  state.aiError = '';
+  state.customDateFrom = '';
+  state.customDateTo = '';
+  state.customDateOpen = false;
+  state.selectedShiftDate = '';
+  state.inspectDayDate = '';
+  closeStoreSwitcher();
+  $('modalStores')?.classList.add('hidden');
+  renderMain();
+}
+
+function renderStoreSwitcher(st) {
+  const wrap = $('storeSwitcherWrap');
+  const icoEl = $('storeSwitcherIcon');
+  const nameEl = $('storeSwitcherName');
+  const cntEl = $('storeSwitcherCount');
+  const menu = $('storeSwitcherMenu');
+  if (!wrap || !nameEl || !cntEl || !menu) return;
+
+  const isMulti = state.stores.length >= 2;
+  if (icoEl) icoEl.innerHTML = st.is_all_stores ? SVG_ALL_STORES_ICO : SVG_STORE_ICO;
+  nameEl.textContent = st.store_name || 'Магазин';
+  cntEl.textContent = String(state.stores.length);
+
+  const itemsHtml = [];
+  if (isMulti) {
+    const allSt = getAllStoresObject();
+    const allRev = getStoreQuickRevenue(allSt);
+    const allActive = Boolean(st.is_all_stores);
+    itemsHtml.push(`
+      <button type="button" class="store-switcher-item ${allActive ? 'is-active' : ''}" role="option" aria-selected="${allActive ? 'true' : 'false'}" data-switcher-store="${ALL_STORES_ID}">
+        <span class="store-switcher-item-left">
+          <span class="store-switcher-item-ico">${SVG_ALL_STORES_ICO}</span>
+          <span class="store-switcher-item-main">
+            <span class="store-switcher-item-name">Все магазины</span>
+            <span class="store-switcher-item-meta">Общий итог · ${esc(fmtDateShort(allSt?.last_sync_at))}</span>
+          </span>
+        </span>
+        <span class="store-switcher-item-right">
+          ${allRev !== null ? `<span class="store-switcher-item-rev">${esc(fmtShortMoney(allRev))}</span>` : ''}
+          ${allActive ? `<span class="store-switcher-check">${SVG_CHECK_MINI}</span>` : ''}
+        </span>
+      </button>
+      <div class="store-switcher-divider"></div>
+    `);
+  }
+
+  for (const s of state.stores) {
+    const isSel = !st.is_all_stores && s.store_id === st.store_id;
+    const rev = getStoreQuickRevenue(s);
+    const roleTag = s.role === 'owner' ? '' : `${s.role === 'partner' ? 'Партнёр' : 'Управляющий'} · `;
+    itemsHtml.push(`
+      <button type="button" class="store-switcher-item ${isSel ? 'is-active' : ''}" role="option" aria-selected="${isSel ? 'true' : 'false'}" data-switcher-store="${esc(s.store_id)}">
+        <span class="store-switcher-item-left">
+          <span class="store-switcher-item-ico">${SVG_STORE_ICO}</span>
+          <span class="store-switcher-item-main">
+            <span class="store-switcher-item-name">${esc(s.store_name || 'Магазин')}</span>
+            <span class="store-switcher-item-meta">${esc(roleTag)}${esc(fmtDateShort(s.last_sync_at))}</span>
+          </span>
+        </span>
+        <span class="store-switcher-item-right">
+          ${rev !== null ? `<span class="store-switcher-item-rev">${esc(fmtShortMoney(rev))}</span>` : ''}
+          ${isSel ? `<span class="store-switcher-check">${SVG_CHECK_MINI}</span>` : ''}
+        </span>
+      </button>
+    `);
+  }
+
+  itemsHtml.push(`
+    <div class="store-switcher-foot">
+      <button type="button" class="store-switcher-add-btn" id="btnSwitcherAddStore">
+        ${SVG_PLUS_MINI}
+        <span>Подключить ещё магазин</span>
+      </button>
+    </div>
+  `);
+
+  menu.innerHTML = itemsHtml.join('');
+  menu.querySelectorAll('[data-switcher-store]').forEach((btn) => {
+    btn.onclick = () => selectStoreById(btn.dataset.switcherStore);
+  });
+  const addBtn = $('btnSwitcherAddStore');
+  if (addBtn) addBtn.onclick = openPairAddStore;
 }
 
 function activeSnapshot() {
@@ -926,15 +1107,23 @@ function renderMain() {
 
   localStorage.setItem('sp_dir_store_id', st.store_id);
   const syncLabel = st.last_sync_at ? `Обновлено: ${fmtDateShort(st.last_sync_at)}` : 'Ожидает первый снимок Хаба';
-  $('topStoreSync').textContent = state.stores.length > 1
-    ? `${st.store_name || 'Магазин'} · ${fmtDateShort(st.last_sync_at)}`
-    : syncLabel;
+  $('topStoreSync').textContent = syncLabel;
   $('storeStatusDot').className = 'store-dot' + (st.ultra_active ? '' : ' warn');
+  renderStoreSwitcher(st);
   $('ultraExpiredBanner').classList.toggle('hidden', st.ultra_active);
   $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
   $('btnOpenOpexSettings')?.classList.toggle('hidden', st.role !== 'owner');
   const opexSub = $('opexSettingsRowSub');
-  if (opexSub) opexSub.textContent = formatOpexSettingsSummary(st, fmtShortMoney);
+  if (opexSub) {
+    if (st.is_all_stores) {
+      const { sum, configured } = getAllStoresMonthOpexTotal(state.stores);
+      opexSub.textContent = configured > 0
+        ? `${fmtShortMoney(sum)}/мес · по магазинам`
+        : 'Настраивается по каждому магазину';
+    } else {
+      opexSub.textContent = formatOpexSettingsSummary(st, fmtShortMoney);
+    }
+  }
 
   const snaps = st.snapshots || {};
   const showPeriodBar = state.activeTab === 'finance' || state.activeTab === 'insights';
@@ -1292,11 +1481,21 @@ function renderFinanceTab(p, st) {
     ${Array.isArray(f.stores_comparison) && f.stores_comparison.length >= 2 ? `
       <div class="card">
         <div class="card-head">
-          <span class="card-title">Магазины базы</span>
+          <span class="card-title">${st.is_all_stores ? 'Магазины сети' : 'Магазины базы'}</span>
           <span class="pill">${f.stores_comparison.length}</span>
         </div>
         <div>
-          ${f.stores_comparison.map((sc) => `
+          ${f.stores_comparison.map((sc) => sc.store_id ? `
+            <button type="button" class="store-comp-row is-clickable" data-switch-store="${esc(sc.store_id)}">
+              <div class="store-comp-main">
+                <div class="store-comp-name">${esc(sc.name)}</div>
+                <div class="store-comp-meta">${fmtInt(sc.checks_count)} чек.${sc.buy_value > 0 ? ` · ост. ${esc(fmtShortMoney(sc.buy_value))}` : ''}</div>
+              </div>
+              <div class="store-comp-right">
+                <span class="wf-amt pos">${esc(fmtShortMoney(sc.revenue))}</span>
+                <span class="shift-chevron">›</span>
+              </div>
+            </button>` : `
             <div class="store-comp-row">
               <div class="store-comp-main">
                 <div class="store-comp-name">${esc(sc.name)}</div>
@@ -1604,6 +1803,7 @@ function renderErrorsTab(p) {
             </div>
             <div class="err-meta-row">
               <span class="err-type-tag ${isCrit ? 'is-crit' : 'is-imp'}">${esc(ERROR_TYPE_LABELS[it.type] || it.type)}</span>
+              ${it.store_name ? `<span class="item-store-tag">${esc(it.store_name)}</span>` : ''}
               <span class="err-stock-line">Остаток: <strong class="${stockVal < 0 ? 'is-neg' : ''}">${esc(fmtQty(stockVal))} ${esc(it.unit)}</strong></span>
             </div>
             ${detailLine ? `<div class="err-detail">${esc(detailLine)}</div>` : ''}
@@ -1684,7 +1884,7 @@ function renderStockTab(p) {
           <div class="item-2line">
             <div class="item-2line-main">
               <div class="item-2line-title">${esc(it.name)}</div>
-              <div class="item-2line-sub">Остаток: <span class="${stockVal <= 0 ? 'txt-neg' : 'txt-strong'}">${esc(fmtQty(stockVal))} ${esc(it.unit)}</span></div>
+              <div class="item-2line-sub">${it.store_name ? `${esc(it.store_name)} · ` : ''}Остаток: <span class="${stockVal <= 0 ? 'txt-neg' : 'txt-strong'}">${esc(fmtQty(stockVal))} ${esc(it.unit)}</span></div>
             </div>
             <div class="item-2line-right">${rightBadge}</div>
           </div>`;
@@ -1700,7 +1900,7 @@ function renderStockTab(p) {
         <div class="item-2line">
           <div class="item-2line-main">
             <div class="item-2line-title">${esc(it.name)}</div>
-            <div class="item-2line-sub">Остаток: <span class="txt-strong">${esc(fmtQty(it.stock))} ${esc(it.unit)}</span></div>
+            <div class="item-2line-sub">${it.store_name ? `${esc(it.store_name)} · ` : ''}Остаток: <span class="txt-strong">${esc(fmtQty(it.stock))} ${esc(it.unit)}</span></div>
           </div>
           <div class="item-2line-right">
             <span class="wf-amt neg">${esc(fmtMoney(it.frozen_value))}</span>
@@ -1856,6 +2056,14 @@ function wireTabInteractions(payload, sharedP = null) {
     const el = $(id);
     if (el) el.onclick = openAiSettingsModal;
   }
+  document.querySelectorAll('[data-switch-store]').forEach((btn) => {
+    btn.onclick = () => {
+      const targetId = btn.dataset.switchStore || '';
+      if (!targetId) return;
+      selectStoreById(targetId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
   const wfOpexBtn = $('btnWfEditOpex');
   if (wfOpexBtn) {
     wfOpexBtn.onclick = () => opexCtrl?.open();
@@ -1946,6 +2154,12 @@ function wireTabInteractions(payload, sharedP = null) {
 async function openAccessModal() {
   const st = activeStore();
   if (!st || st.role !== 'owner') return;
+  if (st.is_all_stores) {
+    showToast('Выберите конкретный магазин в шапке для управления доступом');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(openStoreSwitcher, 0);
+    return;
+  }
   setNotice('accessNotice', '', false);
   $('modalAccess').classList.remove('hidden');
   await refreshMembersList();
@@ -2149,11 +2363,18 @@ function bindEvents() {
     clearCabinetCache(uid);
     pinCtrl?.cancelIfOpen();
     await supabase.auth.signOut();
+    closeStoreSwitcher();
     state.session = null;
     state.user = null;
     state.stores = [];
+    invalidateAllStoreCache();
     state.pendingBootView = null;
     state.lastManualRefreshAt = 0;
+    try {
+      localStorage.removeItem('sp_dir_store_id');
+      localStorage.removeItem('sp_dir_store_count');
+      localStorage.removeItem('sp_dir_all_default_v1');
+    } catch (_) {}
     $('modalStores').classList.add('hidden');
     $('modalAccess').classList.add('hidden');
     $('formVerifyOtp').classList.add('hidden');
@@ -2285,6 +2506,7 @@ function bindEvents() {
 
   document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
     btn.onclick = () => {
+      closeStoreSwitcher();
       state.activeTab = btn.dataset.tab;
       renderMain();
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2304,53 +2526,78 @@ function bindEvents() {
   };
 
   $('btnOpenSettings').onclick = () => {
+    closeStoreSwitcher();
     const wrap = $('storesListWrap');
-    wrap.innerHTML = state.stores.map((s, idx) => `
-      <button type="button" class="store-opt ${idx === state.activeStoreIdx ? 'active' : ''}" data-pick-store="${idx}">
-        <div style="min-width:0;">
-          <div style="font-size:14px; font-weight:800;">${esc(s.store_name)}</div>
-          <div style="font-size:11.5px; color:var(--text-muted);">${s.role === 'owner' ? 'Владелец' : (s.role === 'partner' ? 'Партнёр' : 'Управляющий')} · ${fmtDateShort(s.last_sync_at)}</div>
-        </div>
-        ${idx === state.activeStoreIdx ? '<span class="pill ok">Активен</span>' : ''}
-      </button>`).join('');
+    const curSt = activeStore();
+    const optsHtml = [];
+    if (state.stores.length >= 2) {
+      const isAll = Boolean(curSt?.is_all_stores);
+      const allSt = getAllStoresObject();
+      optsHtml.push(`
+        <button type="button" class="store-opt ${isAll ? 'active' : ''}" data-pick-store-id="${ALL_STORES_ID}">
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:800;">Все магазины</div>
+            <div style="font-size:11.5px; color:var(--text-muted);">Сводка · ${fmtDateShort(allSt?.last_sync_at)}</div>
+          </div>
+          ${isAll ? '<span class="pill ok">Активен</span>' : ''}
+        </button>`);
+    }
+    for (const s of state.stores) {
+      const isSel = !curSt?.is_all_stores && s.store_id === curSt?.store_id;
+      optsHtml.push(`
+        <button type="button" class="store-opt ${isSel ? 'active' : ''}" data-pick-store-id="${esc(s.store_id)}">
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:800;">${esc(s.store_name)}</div>
+            <div style="font-size:11.5px; color:var(--text-muted);">${s.role === 'owner' ? 'Владелец' : (s.role === 'partner' ? 'Партнёр' : 'Управляющий')} · ${fmtDateShort(s.last_sync_at)}</div>
+          </div>
+          ${isSel ? '<span class="pill ok">Активен</span>' : ''}
+        </button>`);
+    }
+    wrap.innerHTML = optsHtml.join('');
 
-    wrap.querySelectorAll('[data-pick-store]').forEach((b) => {
-      b.onclick = () => {
-        state.activeStoreIdx = Number(b.dataset.pickStore) || 0;
-        state.expandedCats.clear();
-        state.insightAnswer = '';
-        state.aiMessages = [];
-        state.aiError = '';
-        state.customDateFrom = '';
-        state.customDateTo = '';
-        state.customDateOpen = false;
-        state.selectedShiftDate = '';
-        state.inspectDayDate = '';
-        $('modalStores').classList.add('hidden');
-        renderMain();
-      };
+    wrap.querySelectorAll('[data-pick-store-id]').forEach((b) => {
+      b.onclick = () => selectStoreById(b.dataset.pickStoreId);
     });
     renderAiSettingsRow();
-    const curSt = activeStore();
     const opexSub = $('opexSettingsRowSub');
-    if (opexSub && curSt) opexSub.textContent = formatOpexSettingsSummary(curSt, fmtShortMoney);
+    if (opexSub && curSt) {
+      if (curSt.is_all_stores) {
+        const { sum, configured } = getAllStoresMonthOpexTotal(state.stores);
+        opexSub.textContent = configured > 0
+          ? `${fmtShortMoney(sum)}/мес · по магазинам`
+          : 'Настраивается по каждому магазину';
+      } else {
+        opexSub.textContent = formatOpexSettingsSummary(curSt, fmtShortMoney);
+      }
+    }
     $('btnOpenOpexSettings')?.classList.toggle('hidden', !curSt || curSt.role !== 'owner');
     renderPinSettingsBlock();
     $('modalStores').classList.remove('hidden');
   };
+
+  $('btnStoreSwitcher').onclick = (e) => {
+    e.stopPropagation();
+    toggleStoreSwitcher();
+  };
+  document.addEventListener('click', (e) => {
+    if (!state.storeMenuOpen) return;
+    const wrap = $('storeSwitcherWrap');
+    if (wrap && !wrap.contains(e.target)) {
+      closeStoreSwitcher();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.storeMenuOpen) {
+      closeStoreSwitcher();
+    }
+  });
 
   $('btnCloseStores').onclick = () => $('modalStores').classList.add('hidden');
   $('btnOpenOpexSettings').onclick = () => {
     $('modalStores').classList.add('hidden');
     opexCtrl?.open();
   };
-  $('btnAddStoreOpen').onclick = () => {
-    $('modalStores').classList.add('hidden');
-    $('pairCodeInput').value = '';
-    setNotice('pairNotice', '', false);
-    $('btnPairBack').classList.remove('hidden');
-    showView('viewPair');
-  };
+  $('btnAddStoreOpen').onclick = openPairAddStore;
 
   $('btnManageAccess').onclick = () => {
     $('modalStores').classList.add('hidden');
@@ -2486,8 +2733,13 @@ async function init() {
     getActiveStore: activeStore,
     getActiveRawPayload: () => activeSnapshot()?.payload || null,
     onSaved: () => {
+      invalidateAllStoreCache();
       saveCabinetCache(currentUserId(), state.user, state.stores);
       renderMain();
+    },
+    onRequireSingleStore: () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(openStoreSwitcher, 0);
     },
     showToast,
     setNotice,
