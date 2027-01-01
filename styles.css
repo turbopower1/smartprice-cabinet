@@ -303,7 +303,7 @@ html, body {
   border-radius: 999px;
   background: linear-gradient(90deg, transparent 0%, #10b981 24%, #6ee7b7 50%, #10b981 76%, transparent 100%);
   box-shadow: 0 0 18px rgba(16, 185, 129, 0.65);
-  margin-bottom: 2px;
+  margin-top: 4px;
 }
 [data-theme="light"] .splash-roof-line {
   background: linear-gradient(90deg, transparent 0%, #059669 24%, #10b981 50%, #059669 76%, transparent 100%);
