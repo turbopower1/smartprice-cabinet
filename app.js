@@ -24,7 +24,7 @@ import {
   infoBtn,
   initDirectorInfoTooltips,
   closeDirectorInfoTooltip,
-} from './info_tooltips.js?v=1.0.1';
+} from './info_tooltips.js?v=1.0.2';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';

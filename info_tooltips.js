@@ -7,6 +7,18 @@ const INFO_SVG =
   '<line x1="12" y1="8" x2="12.01" y2="8"/>' +
   '</svg>';
 
+const FORMULA_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M18 7V4H6l6 8-6 8h12v-3"/>' +
+  '</svg>';
+
+const ADVICE_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>' +
+  '<path d="M9 18h6"/>' +
+  '<path d="M10 22h4"/>' +
+  '</svg>';
+
 const CABINET_INFO_TEXTS = {
   fin_net_rev: {
     title: 'Чистая выручка',
@@ -149,7 +161,7 @@ function renderContent(item) {
   let html = `<div class="sp-info-tt-head"><span>${esc(item.title)}</span></div>`;
   if (item.text) html += `<div class="sp-info-tt-body">${esc(item.text)}</div>`;
   if (item.formula) {
-    html += `<div class="sp-info-tt-formula"><span class="sp-info-tt-flbl">Формула</span><code>${esc(item.formula)}</code></div>`;
+    html += `<div class="sp-info-tt-formula"><span class="sp-info-tt-ico" aria-label="Формула">${FORMULA_SVG}</span><code>${esc(item.formula)}</code></div>`;
   }
   if (Array.isArray(item.items) && item.items.length) {
     html += '<div class="sp-info-tt-list">' + item.items.map(([k, v]) =>
@@ -157,7 +169,7 @@ function renderContent(item) {
     ).join('') + '</div>';
   }
   if (item.advice) {
-    html += `<div class="sp-info-tt-advice"><span class="sp-info-tt-albl">Совет</span><span class="sp-info-tt-atxt">${esc(item.advice)}</span></div>`;
+    html += `<div class="sp-info-tt-advice"><span class="sp-info-tt-ico is-advice" aria-label="Совет">${ADVICE_SVG}</span><span class="sp-info-tt-atxt">${esc(item.advice)}</span></div>`;
   }
   if (item.tip) html += `<div class="sp-info-tt-tip">${esc(item.tip)}</div>`;
   return html;

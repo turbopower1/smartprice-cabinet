@@ -2941,24 +2941,34 @@ html, body {
   background: var(--surface-soft);
   border: 1px solid var(--border);
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: flex-start;
+  gap: 8px;
 }
-.sp-info-tt-flbl {
-  font-size: 9.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.55px;
+.sp-info-tt-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
   color: var(--accent);
+}
+.sp-info-tt-ico svg {
+  width: 14px;
+  height: 14px;
+  display: block;
 }
 .sp-info-tt-formula code {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.4;
+  line-height: 1.42;
   white-space: normal;
   word-break: break-word;
+  flex: 1;
+  min-width: 0;
 }
 .sp-info-tt-list {
   margin-top: 8px;
@@ -2979,27 +2989,22 @@ html, body {
   font-weight: 700;
 }
 .sp-info-tt-advice {
-  margin-top: 9px;
+  margin-top: 8px;
   padding: 8px 10px;
   border-radius: 9px;
-  background: var(--accent-soft);
-  border-left: 2.5px solid var(--accent);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sp-info-tt-albl {
-  font-size: 9.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.55px;
-  color: var(--accent);
+  align-items: flex-start;
+  gap: 8px;
 }
 .sp-info-tt-atxt {
   font-size: 11.7px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.44;
-  color: var(--text);
+  color: var(--text-sec);
+  flex: 1;
+  min-width: 0;
 }
 .sp-info-tt-tip {
   margin-top: 8px;
