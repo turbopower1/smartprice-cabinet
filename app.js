@@ -669,7 +669,7 @@ function renderBuySellFillBars(bvs) {
         <div class="fill-bar-left">
           ${sellIco}
           <div class="fill-bar-main">
-            <div class="fill-bar-name">Продано (в закупке)</div>
+            <div class="fill-bar-name">Продано</div>
             <div class="fill-bar-meta">Себестоимость продаж</div>
           </div>
         </div>
@@ -761,7 +761,7 @@ function resolveBankVisual(b) {
   if (spec.img) {
     iconHtml = `<span class="bank-mini-ico"><img src="${spec.img}" alt="${esc(label)}" loading="lazy"></span>`;
   } else if (spec.svg === 'cash') {
-    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F766E"/><rect x="6.5" y="10" width="19" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2" fill="none"/><circle cx="16" cy="16" r="2.6" fill="#99F6E4"/><circle cx="10.2" cy="16" r="1.1" fill="#FFFFFF"/><circle cx="21.8" cy="16" r="1.1" fill="#FFFFFF"/></svg></span>`;
+    iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0F766E"/><g transform="translate(5.2 5.2) scale(0.9)" stroke="#FFFFFF" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></g></svg></span>`;
   } else if (spec.svg === 'jusan') {
     iconHtml = `<span class="bank-mini-ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F97316"/><circle cx="16" cy="13.5" r="4.2" fill="#FFFFFF"/><path d="M7.5 21.5c2.6-2.2 5.5-3.2 8.5-3.2s5.9 1 8.5 3.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span>`;
   } else if (spec.svg === 'forte') {
