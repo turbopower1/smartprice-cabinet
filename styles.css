@@ -830,16 +830,22 @@ html, body {
 
 .period-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr) 36px;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 12px;
+  grid-template-columns: repeat(5, 1fr) 38px;
+  gap: 2px;
+  padding: 0 5px;
+  height: 40px;
+  align-items: center;
+  border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
+  overflow: hidden;
 }
 .period-pill {
-  padding: 7px 2px;
-  border-radius: 9px;
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  padding: 0 2px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--text-sec);
@@ -851,12 +857,33 @@ html, body {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.period-pill::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.36) 0%, rgba(16, 185, 129, 0.14) 44%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-theme="light"] .period-pill::before {
+  background: radial-gradient(ellipse at 50% 50%, rgba(5, 150, 105, 0.25) 0%, rgba(5, 150, 105, 0.08) 46%, transparent 74%);
 }
 .period-pill.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
+  background: transparent;
+  color: #a7f3d0;
+  border: none;
+  font-weight: 800;
+  text-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
 }
+[data-theme="light"] .period-pill.active {
+  color: #047857;
+  text-shadow: none;
+}
+.period-pill.active::before { opacity: 1; }
 .period-pill.dim { opacity: 0.45; }
 
 .custom-date-bar {
@@ -1488,7 +1515,9 @@ html, body {
 }
 .chips-scroll::-webkit-scrollbar { display: none; }
 .chip-btn {
-  padding: 6px 11px;
+  position: relative;
+  z-index: 1;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -1497,11 +1526,21 @@ html, body {
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  overflow: hidden;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 .chip-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent-border);
+  background: radial-gradient(ellipse at 50% 60%, rgba(16, 185, 129, 0.34) 0%, rgba(16, 185, 129, 0.12) 52%, var(--surface) 88%);
+  color: #a7f3d0;
+  border-color: rgba(16, 185, 129, 0.34);
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(16, 185, 129, 0.48);
+}
+[data-theme="light"] .chip-btn.active {
+  background: radial-gradient(ellipse at 50% 60%, rgba(5, 150, 105, 0.24) 0%, rgba(5, 150, 105, 0.08) 56%, var(--surface) 88%);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.28);
+  text-shadow: none;
 }
 
 .err-item {
@@ -2202,6 +2241,7 @@ html, body {
 }
 .nav-btn {
   position: relative;
+  z-index: 1;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -2214,8 +2254,40 @@ html, body {
   font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
+  overflow: hidden;
+  border-radius: 14px;
+  transition: color 0.18s ease;
 }
-.nav-btn.active { color: var(--accent); }
+.nav-btn::before {
+  content: '';
+  position: absolute;
+  inset: -4px 2px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.30) 0%, rgba(16, 185, 129, 0.10) 46%, transparent 74%);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-theme="light"] .nav-btn::before {
+  background: radial-gradient(ellipse at 50% 50%, rgba(5, 150, 105, 0.22) 0%, rgba(5, 150, 105, 0.07) 48%, transparent 76%);
+}
+.nav-btn.active {
+  color: #a7f3d0;
+  text-shadow: 0 0 14px rgba(16, 185, 129, 0.50);
+}
+.nav-btn.active::before { opacity: 1; }
+.nav-btn.active .nav-ico {
+  color: #34d399;
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.55));
+}
+[data-theme="light"] .nav-btn.active {
+  color: #047857;
+  text-shadow: none;
+}
+[data-theme="light"] .nav-btn.active .nav-ico {
+  color: #059669;
+  filter: none;
+}
 .nav-ico {
   width: 21px;
   height: 21px;

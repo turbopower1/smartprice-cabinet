@@ -19,7 +19,7 @@ import {
   clearAiConfig,
   buildStoreAiContext,
   renderSummaryTab,
-} from './ai_summary.js?v=1.0.0';
+} from './ai_summary.js?v=1.0.1';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';

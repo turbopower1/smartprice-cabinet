@@ -445,8 +445,7 @@ export function renderSummaryTab({ payload, shared, store, aiConfig, aiMessages,
             ? `<div class="ai-msg-user">${esc(m.content)}</div>`
             : `<div class="ai-msg-bot">
                 <div class="ai-msg-bot-body">${renderSafeAiMarkdown(m.content)}</div>
-                <div class="ai-msg-bot-foot">
-                  <span class="ai-msg-model">${esc(m.model || prov.shortName)}</span>
+                <div class="ai-msg-bot-foot" style="justify-content:flex-end;">
                   <button type="button" class="ai-copy-btn" data-ai-copy="${idx}">${ICO_COPY}<span>Копировать</span></button>
                 </div>
               </div>`).join('')}
@@ -458,7 +457,7 @@ export function renderSummaryTab({ payload, shared, store, aiConfig, aiMessages,
       ${aiBusy ? `
         <div class="ai-thinking">
           <span class="ai-dot-pulse"></span>
-          <span>Анализирую цифры магазина (${esc(prov.shortName)})...</span>
+          <span>Анализирую цифры магазина...</span>
         </div>` : ''}
 
       <form id="formAiAsk" class="ai-input-row">
@@ -565,8 +564,8 @@ export function renderSummaryTab({ payload, shared, store, aiConfig, aiMessages,
       <div class="card-head">
         <span class="card-title ai-title-wrap">${ICO_SPARK}<span>AI-аналитик</span></span>
         ${prov
-          ? `<button type="button" class="pill ok ai-status-btn" id="btnSummaryAiBadge" title="Настройки AI">${esc(prov.shortName)} · активен</button>`
-          : `<button type="button" class="pill ai-status-btn" id="btnSummaryAiBadge">Не подключён</button>`}
+          ? `<button type="button" class="pill ok ai-status-btn" id="btnSummaryAiBadge" title="Настройки AI">Активен</button>`
+          : `<button type="button" class="pill ai-status-btn" id="btnSummaryAiBadge">Подключить</button>`}
       </div>
       ${aiBodyHtml}
     </div>
