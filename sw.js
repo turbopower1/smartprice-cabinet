@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sp-director-pwa-v30';
+const CACHE_NAME = 'sp-director-pwa-v31';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -6,10 +6,10 @@ const STATIC_ASSETS = [
   './app.js?v=1.4.2',
   './ai_summary.js?v=1.0.0',
   './pin_lock.js?v=1.0.1',
-  './manifest.json?v=2',
+  './manifest.json?v=3',
   './icon.png',
-  './icon-192.png?v=2',
-  './icon-512.png?v=2',
+  './icon-192.png?v=3',
+  './icon-512.png?v=3',
   './icon-maskable-192.png?v=2',
   './icon-maskable-512.png?v=2',
   './apple-touch-icon.png?v=2',
