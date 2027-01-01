@@ -3015,3 +3015,257 @@ html, body {
   line-height: 1.44;
   color: var(--text-muted);
 }
+
+/* === ШТОРКА «АРЕНДА И РАСХОДЫ» (OPEX) В КАБИНЕТЕ РУКОВОДИТЕЛЯ === */
+.wf-step.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.wf-step.is-clickable:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.wf-step.is-clickable:active {
+  transform: scale(0.99);
+}
+.wf-edit-cue {
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.opex-sheet-card {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.opex-head-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.opex-preview-card {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--accent-border);
+}
+.opex-prev-sep {
+  width: 1px;
+  height: 44px;
+  background: var(--border);
+}
+.opex-prev-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.opex-prev-col.is-right {
+  text-align: right;
+  align-items: flex-end;
+}
+.opex-prev-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.opex-prev-val {
+  font-family: var(--font-mono);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.opex-prev-val.pos { color: var(--accent); }
+.opex-prev-val.neg { color: var(--danger); }
+.opex-prev-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sec);
+}
+.opex-prev-sub strong {
+  font-family: var(--font-mono);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.opex-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.opex-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.opex-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.opex-field-full {
+  grid-column: 1 / -1;
+}
+.opex-field-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.opex-inp-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.opex-inp-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.opex-inp {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+  padding: 0;
+}
+.opex-inp::placeholder {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+.opex-unit {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.opex-toggles-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.opex-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s ease;
+}
+.opex-toggle-row:hover {
+  border-color: var(--accent-border);
+}
+.opex-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.opex-toggle-copy strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.opex-toggle-copy span {
+  font-size: 11px;
+  color: var(--text-sec);
+  line-height: 1.32;
+}
+.opex-switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.opex-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.opex-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.18s ease;
+}
+.opex-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.18s ease;
+}
+.opex-switch input:checked + .opex-slider {
+  background: var(--accent);
+}
+.opex-switch input:checked + .opex-slider::before {
+  transform: translateX(18px);
+}
+
+.opex-mode-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--text-sec);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+.opex-mode-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.opex-mode-note strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.opex-mode-note.is-private {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}

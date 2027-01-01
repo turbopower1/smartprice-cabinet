@@ -25,6 +25,11 @@ import {
   initDirectorInfoTooltips,
   closeDirectorInfoTooltip,
 } from './info_tooltips.js?v=1.0.2';
+import {
+  applyOpexToPayload,
+  formatOpexSettingsSummary,
+  createOpexSheetController,
+} from './opex_sheet.js?v=1.0.0';
 
 // Публичные реквизиты Supabase (секретов в клиенте нет — вся защита на RLS и Edge Functions)
 const SUPABASE_URL = 'https://aiaqovlpfkdzgvwibvtv.supabase.co';
@@ -927,6 +932,9 @@ function renderMain() {
   $('storeStatusDot').className = 'store-dot' + (st.ultra_active ? '' : ' warn');
   $('ultraExpiredBanner').classList.toggle('hidden', st.ultra_active);
   $('btnManageAccess').classList.toggle('hidden', st.role !== 'owner');
+  $('btnOpenOpexSettings')?.classList.toggle('hidden', st.role !== 'owner');
+  const opexSub = $('opexSettingsRowSub');
+  if (opexSub) opexSub.textContent = formatOpexSettingsSummary(st, fmtShortMoney);
 
   const snaps = st.snapshots || {};
   const showPeriodBar = state.activeTab === 'finance' || state.activeTab === 'insights';
@@ -940,8 +948,9 @@ function renderMain() {
   syncCustomDateControls(st);
 
   const snapWrap = activeSnapshot();
-  const payload = snapWrap?.payload || null;
-  const shared = sharedPayloadFor(st, payload);
+  const rawPayload = snapWrap?.payload || null;
+  const payload = applyOpexToPayload(rawPayload, st);
+  const shared = applyOpexToPayload(sharedPayloadFor(st, rawPayload), st);
 
   document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
@@ -1248,12 +1257,12 @@ function renderFinanceTab(p, st) {
             </div>
             <div class="wf-step-amt ${lossesVal > 0 ? 'muted' : 'zero'}">${esc(fmtMoney(lossesVal))}</div>
           </div>
-          <div class="wf-step">
+          <div class="wf-step ${st.role === 'owner' ? 'is-clickable' : ''}" ${st.role === 'owner' ? 'id="btnWfEditOpex" role="button" tabindex="0"' : ''}>
             <div class="wf-step-left">
               <span class="wf-op is-minus" aria-hidden="true">−</span>
               <div class="wf-step-info">
-                <div class="wf-step-title">Аренда, ФОТ, эквайринг</div>
-                <div class="wf-step-sub">Постоянные расходы и банки</div>
+                <div class="wf-step-title">Аренда, ФОТ, эквайринг${st.role === 'owner' ? ' <span class="wf-edit-cue">›</span>' : ''}</div>
+                <div class="wf-step-sub">${f.opex_private ? 'Приватный режим · только в кабинете' : 'Постоянные расходы и банки'}</div>
               </div>
             </div>
             <div class="wf-step-amt ${opexAllVal > 0 ? 'muted' : 'zero'}">${esc(fmtMoney(opexAllVal))}</div>
@@ -1847,6 +1856,16 @@ function wireTabInteractions(payload, sharedP = null) {
     const el = $(id);
     if (el) el.onclick = openAiSettingsModal;
   }
+  const wfOpexBtn = $('btnWfEditOpex');
+  if (wfOpexBtn) {
+    wfOpexBtn.onclick = () => opexCtrl?.open();
+    wfOpexBtn.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        opexCtrl?.open();
+      }
+    };
+  }
   document.querySelectorAll('[data-ai-quick]').forEach((btn) => {
     btn.onclick = () => {
       const item = AI_QUICK_PROMPTS.find((q) => q.id === btn.dataset.aiQuick);
@@ -2312,11 +2331,19 @@ function bindEvents() {
       };
     });
     renderAiSettingsRow();
+    const curSt = activeStore();
+    const opexSub = $('opexSettingsRowSub');
+    if (opexSub && curSt) opexSub.textContent = formatOpexSettingsSummary(curSt, fmtShortMoney);
+    $('btnOpenOpexSettings')?.classList.toggle('hidden', !curSt || curSt.role !== 'owner');
     renderPinSettingsBlock();
     $('modalStores').classList.remove('hidden');
   };
 
   $('btnCloseStores').onclick = () => $('modalStores').classList.add('hidden');
+  $('btnOpenOpexSettings').onclick = () => {
+    $('modalStores').classList.add('hidden');
+    opexCtrl?.open();
+  };
   $('btnAddStoreOpen').onclick = () => {
     $('modalStores').classList.add('hidden');
     $('pairCodeInput').value = '';
@@ -2449,9 +2476,25 @@ async function finishSplashAndShow(viewName) {
   if (splash) splash.classList.remove('is-fading');
 }
 
+let opexCtrl = null;
+
 async function init() {
   applyTheme(localStorage.getItem('sp_dir_theme') || 'dark');
   initDirectorInfoTooltips();
+  opexCtrl = createOpexSheetController({
+    callEdge,
+    getActiveStore: activeStore,
+    getActiveRawPayload: () => activeSnapshot()?.payload || null,
+    onSaved: () => {
+      saveCabinetCache(currentUserId(), state.user, state.stores);
+      renderMain();
+    },
+    showToast,
+    setNotice,
+    fmtMoney,
+    fmtPct,
+  });
+  opexCtrl.bind();
   setupPwaHints();
   bindEvents();
 
